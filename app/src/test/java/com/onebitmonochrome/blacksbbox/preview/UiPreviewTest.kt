@@ -78,6 +78,37 @@ class UiPreviewTest {
     }
 
     @Test
+    fun renderEmptySpace() {
+        val activity = Robolectric.buildActivity(PreviewActivity::class.java).setup().get()
+        val binding = com.onebitmonochrome.blacksbbox.databinding.FragmentAppsBinding
+                .inflate(activity.layoutInflater)
+        binding.root.setBackgroundColor(ContextCompat.getColor(activity, R.color.surface))
+        binding.stateView.visibility = View.GONE
+        val density = activity.resources.displayMetrics.density
+        val adapter = RVAdapter<AppInfo>(activity, AppsAdapter()).bind(binding.recyclerView)
+        binding.recyclerView.layoutManager = GridLayoutManager(activity, 4)
+        binding.recyclerView.addItemDecoration(GridSpacingDecoration(4, (4 * density).toInt()))
+        adapter.setItems(listOf(AppInfo("Add app", null, "", "", false, true)))
+
+        val width = 984
+        val height = 1400
+        val root = binding.root
+        repeat(2) {
+            root.measure(
+                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            )
+            root.layout(0, 0, width, height)
+        }
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        outDir.mkdirs()
+        FileOutputStream(File(outDir, "space-empty.png")).use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
     fun renderEmptyState() {
         val activity = Robolectric.buildActivity(PreviewActivity::class.java).setup().get()
         val view = activity.layoutInflater.inflate(R.layout.base_empty, null)

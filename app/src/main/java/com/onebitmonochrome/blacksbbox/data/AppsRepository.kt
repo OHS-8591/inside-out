@@ -193,14 +193,24 @@ class AppsRepository {
             synchronized(mInstalledList) {
                 val blackBoxCore = BlackBoxCore.get()
                 Log.d(TAG, mInstalledList.joinToString(","))
+                // The space is only created on its first install. Before that the engine's
+                // isInstalled() falls back to host lookups and reports every app as present,
+                // which would paint the "already in this space" star on every row.
+                val userExists =
+                        try {
+                            blackBoxCore.users.any { it.id == userID }
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Could not check whether user $userID exists: ${e.message}")
+                            true
+                        }
                 val newInstalledList =
                         mInstalledList.map {
                             InstalledAppBean(
                                     it.name,
-                                    it.icon, 
+                                    it.icon,
                                     it.packageName,
                                     it.sourceDir,
-                                    blackBoxCore.isInstalled(it.packageName, userID)
+                                    userExists && blackBoxCore.isInstalled(it.packageName, userID)
                             )
                         }
                 appsLiveData.postValue(newInstalledList)

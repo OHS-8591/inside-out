@@ -56,7 +56,8 @@ No ads, no telemetry, no account with us.
 **Sleek**
 
 - New indigo/violet identity, adaptive launcher icon, splash and day/night palette.
-- Main screen redesigned: gradient header, space tabs, rounded app grid with tile icons and a friendly empty state.
+- Main screen redesigned: gradient header, space tabs, rounded app grid with tile icons and a friendly empty-space
+  illustration + guidance when a space has no apps yet.
 - Settings reorganized into Appearance / Virtualization / Diagnostics / About with a Material 3 theme.
 - All dialogs now use Material 3 components with a small loading card instead of the legacy loader.
 
@@ -101,6 +102,26 @@ ships prebuilt ARM natives and will not run on x86 emulators.
 
 Windows note: the workspace path must not contain spaces (AIDL breaks on them); `Bcore/build.gradle` also includes a
 small sanitizer for Windows paths in `aidl`-generated Java comments.
+
+### Continuous integration & releases
+
+`.github/workflows/android.yml` runs on every push / pull request:
+
+- engine unit tests (`:Bcore:testDebugUnitTest`)
+- app unit tests, including the Robolectric UI previews (`:app:testDebugUnitTest`)
+- debug APK build + upload (plus UI preview PNGs as an artifact)
+
+If the repository has these secrets, CI also builds the signed release APKs on branches:
+
+| Secret | Value |
+| --- | --- |
+| `INSIDEOUT_KEYSTORE_BASE64` | base64 of `inside-out-release.keystore` |
+| `INSIDEOUT_KEYSTORE_PASSWORD` | keystore / key password |
+| `INSIDEOUT_KEY_ALIAS` | key alias (e.g. `insideout`) |
+| `INSIDEOUT_KEY_PASSWORD` | key password |
+
+Pushing a tag like `v0.1.0` then publishes a GitHub Release with the arm64-v8a, armeabi-v7a and universal APKs
+attached. See [CHANGELOG.md](CHANGELOG.md) for the feature/fix history.
 
 ### UI previews without a device
 

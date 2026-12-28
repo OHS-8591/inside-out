@@ -27,6 +27,11 @@ class GmsAdapter(
         private val binding = ItemGmsBinding.bind(itemView)
         override fun setContent(item: GmsBean, isSelected: Boolean, payload: Any?) {
             binding.tvTitle.text = item.userName
+            val ctx = itemView.context
+            binding.checkbox.contentDescription =
+                ctx.getString(R.string.gms_switch_description, item.userName)
+            binding.btnWipe.contentDescription =
+                ctx.getString(R.string.wipe_gms_for_space, item.userName)
             binding.checkbox.isChecked = item.isInstalledGms
             binding.btnWipe.isVisible = item.hasGmsTraces
             binding.btnWipe.setOnClickListener {

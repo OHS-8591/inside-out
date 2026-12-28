@@ -39,15 +39,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:layout_marginEnd="4dp"
-                android:contentDescription="@string/gms_manager" />
+                android:layout_marginEnd="4dp" />
 
         <ImageButton
                 android:id="@+id/btnWipe"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/wipe_gms"
                 android:src="@drawable/ic_trash"
                 android:visibility="gone"
                 tools:visibility="visible" />

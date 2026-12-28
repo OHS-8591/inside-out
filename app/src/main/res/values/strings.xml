@@ -121,15 +121,15 @@
     <string name="host_signing_fallback_dialog_title">Fallback for Some Apps</string>
     <string name="host_signing_fallback_dialog_message">Enabling this may attach real host signing/certificate data for certain package checks to improve compatibility on newer Android versions. This can reduce sandbox privacy by exposing host signature information to apps requesting it. Enable only if an app fails to start or shows Google/Meta certificate errors.</string>
     <string name="enable">Enable</string>
-    <string name="gms_manager">GMS Manager</string>
-    <string name="jump_gms">Go to Gms Manager</string>
-    <string name="enable_gms">Enable Service</string>
+    <string name="gms_manager">Google services</string>
+    <string name="jump_gms">Add Play services to a space for sign-in and push</string>
+    <string name="enable_gms">Turn on Google services</string>
     <string name="enable_gms_hint">Opening Google services can make youtube and other software that strongly rely on Google play services run normally.</string>
     <string name="enable_gms_warning">Warning! Activating this function may also break apps that worked before! Disabling afterwards will not help! Be cautious, rather use a different profile for Play Store apps and services!</string>
-    <string name="disable_gms">Disable Service</string>
+    <string name="disable_gms">Turn off Google services</string>
     <string name="disable_gms_hint">Clear the current Google service environment? Google service data will be cleared.</string>
-    <string name="wipe_gms">Wipe GMS</string>
-    <string name="wipe_gms_hint">This will wipe Google Play and all installed additions to it completely.</string>
+    <string name="wipe_gms">Clean up Google services</string>
+    <string name="wipe_gms_hint">This removes Google Play and every Google helper package installed in this space. Apps stay installed.</string>
     <string name="no_gms">Currently, there is no Google service environment on mobile phones.</string>
 
     <string name="send_logs_title">Send Logs</string>
@@ -197,4 +197,8 @@
     <string name="about_insideout_title">Inside Out</string>
     <string name="about_insideout_summary">Version %1$s · Fork of Blacks-BlackBox 4.9 · Apache-2.0</string>
     <string name="about_insideout_summary_short">Version 0.1.0 · Apache-2.0</string>
+    <string name="space_empty_title">This space is empty</string>
+    <string name="space_empty_summary">Tap Add app below to put your first app in here. Apps in this space keep their own data and sign-ins.</string>
+    <string name="gms_switch_description">Google services for %1$s</string>
+    <string name="wipe_gms_for_space">Remove Google services from %1$s</string>
 </resources>

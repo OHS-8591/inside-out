@@ -42,6 +42,72 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
         replaceSystemService(Context.CONNECTIVITY_SERVICE);
     }
 
+    /**
+     * Methods whose binder call carries the calling package name. Android 17 enforces that the
+     * package belongs to the caller's uid, so guest package names ("com.google.android.gms",
+     * "com.android.vending", ...) must be translated to the host package before reaching the
+     * system service. Ported from the hardened Nyxia fork's connectivity handling.
+     */
+    private static final java.util.Set<String> CALLER_PACKAGE_METHODS =
+            new java.util.HashSet<>(java.util.Arrays.asList(
+                    "requestNetwork",
+                    "listenForNetwork",
+                    "pendingRequestForNetwork",
+                    "pendingListenForNetwork",
+                    "getNetworkCapabilities",
+                    "getDefaultNetworkCapabilitiesForUser",
+                    "registerConnectivityDiagnosticsCallback",
+                    "registerNetworkCallback",
+                    "registerDefaultNetworkCallback",
+                    "getActiveNetwork",
+                    "getAllNetworks",
+                    "getActiveNetworkInfo",
+                    "getNetworkInfo",
+                    "getLinkProperties"
+            ));
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if (method != null && args != null && CALLER_PACKAGE_METHODS.contains(method.getName())) {
+            Object[] normalized = normalizeCallingPackagesForSystem(args);
+            if (normalized != null) {
+                try {
+                    return super.invoke(proxy, method, normalized);
+                } catch (SecurityException e) {
+                    // Fall through to the per-method hooks with the original arguments.
+                    Slog.w(TAG, method.getName() + ": normalized call rejected: " + e.getMessage());
+                }
+            }
+        }
+        return super.invoke(proxy, method, args);
+    }
+
+    /**
+     * Returns a copy of args with dotted String arguments (calling package / calling feature id)
+     * replaced by the host package name, or null when nothing needed changing.
+     */
+    static Object[] normalizeCallingPackagesForSystem(Object[] args) {
+        if (args == null) {
+            return null;
+        }
+        String hostPkg = BlackBoxCore.getHostPkg();
+        if (hostPkg == null || hostPkg.isEmpty()) {
+            return null;
+        }
+        Object[] copy = args.clone();
+        boolean changed = false;
+        for (int i = 0; i < copy.length; i++) {
+            if (copy[i] instanceof String) {
+                String value = (String) copy[i];
+                if (value != null && !value.equals(hostPkg) && value.indexOf('.') > 0) {
+                    copy[i] = hostPkg;
+                    changed = true;
+                }
+            }
+        }
+        return changed ? copy : null;
+    }
+
     @Override
     public boolean isBadEnv() {
         return false;
@@ -1537,7 +1603,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                 return method.invoke(who, args);
             } catch (Throwable first) {
                 try {
-                    Object[] normalized = normalizeCallingPackages(args);
+                    Object[] normalized = normalizeCallingPackagesForSystem(args);
                     if (normalized != null) {
                         return method.invoke(who, normalized);
                     }
@@ -1549,27 +1615,6 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
             }
         }
 
-        private static Object[] normalizeCallingPackages(Object[] args) {
-            if (args == null) {
-                return null;
-            }
-            String hostPkg = BlackBoxCore.getHostPkg();
-            if (hostPkg == null || hostPkg.isEmpty()) {
-                return null;
-            }
-            Object[] copy = args.clone();
-            boolean changed = false;
-            for (int i = 0; i < copy.length; i++) {
-                if (copy[i] instanceof String) {
-                    String value = (String) copy[i];
-                    if (value != null && !value.equals(hostPkg) && value.indexOf('.') > 0) {
-                        copy[i] = hostPkg;
-                        changed = true;
-                    }
-                }
-            }
-            return changed ? copy : null;
-        }
     }
 
     /**

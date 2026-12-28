@@ -607,7 +607,8 @@ class AppsFragment : Fragment() {
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
-                        val displayedApps = it.filterNot { app -> app.isAddAction }.toMutableList()
+                        val realApps = it.filterNot { app -> app.isAddAction }
+                        val displayedApps = realApps.toMutableList()
                         displayedApps.add(
                             AppInfo(
                                 name = getString(R.string.add_app),
@@ -619,11 +620,9 @@ class AppsFragment : Fragment() {
                             )
                         )
                         mAdapter.setItems(displayedApps)
-                        if (displayedApps.isEmpty()) {
-                            viewBinding.stateView.showEmpty()
-                        } else {
-                            viewBinding.stateView.showContent()
-                        }
+                        viewBinding.emptyState.visibility =
+                                if (realApps.isEmpty()) View.VISIBLE else View.GONE
+                        viewBinding.stateView.showContent()
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error observing apps data: ${e.message}")
