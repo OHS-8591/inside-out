@@ -13,7 +13,8 @@ No ads, no telemetry, no account with us.
 
 > **Status: v0.1.0 (early).** Built on Blacks-BlackBox 4.9 with a new identity and UI, plus a lean/privacy pass.
 > Validated on a Samsung Galaxy S26 FE (Android 17, arm64): cloning and launching Discord and Faden inside a
-> space works, including with Play services enabled in the space. See [On-device notes](#on-device-notes).
+> space works, and signing in to a second Discord account inside a space succeeds. Push notifications are not
+> working yet — see [On-device notes](#on-device-notes).
 
 | Discord running inside a space | Faden running inside a space |
 | --- | --- |
@@ -72,9 +73,15 @@ Tested on a non-rooted Samsung Galaxy S26 FE (`SM-S741U`, Android 17 / SDK 37, a
   and the next install fails. It is on by default and uses a minimized notification channel.
 - **GMS Manager** — host Play services is a split bundle whose base APK embeds `*.apk` Dynamite modules. The bundle
   detector in `ApksBundleExtractor` no longer mistakes that for an `.apks` archive, so enabling GMS for a space now
-  succeeds; the helper packages are filtered out of the space grid.
-- **Not yet validated**: Discord login, FCM push delivery, Play Integrity/attestation behavior, backup & restore on
-  device.
+  succeeds; the helper packages are filtered out of the space grid. A `listenForNetwork` hook in
+  `IConnectivityManagerProxy` replaces the guest package name ("com.google.android.gms") with the host package so
+  Android 17 accepts network callbacks from sandboxed GMS.
+- **Sign-in** — logging in to a second Discord account inside a space works.
+- **Push notifications are not working yet.** With GMS enabled in the space, Discord's `FirebaseMessaging` fails to
+  fetch an FCM token (`AUTHENTICATION_FAILED`), and the sandboxed Play Store helper crashes on a content-provider
+  query (`SecurityException: Package com.android.vending does not belong to <host uid>`). Notifications may still
+  arrive while the clone process is alive, but there is no reliable background push yet.
+- **Not yet validated on device**: Play Integrity/attestation behavior, backup & restore, payment apps.
 
 ## Build
 

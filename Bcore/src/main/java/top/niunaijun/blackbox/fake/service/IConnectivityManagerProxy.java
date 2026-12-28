@@ -15,6 +15,7 @@ import java.util.List;
 
 import black.android.net.BRIConnectivityManagerStub;
 import black.android.os.BRServiceManager;
+import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.ScanClass;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
@@ -1519,6 +1520,55 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                 Slog.e(TAG, "Failed to create fallback NetworkInfo for String (19): " + e.getMessage());
                 return null;
             }
+        }
+    }
+
+    /**
+     * GMS (and apps using network callbacks) call ConnectivityManager.registerNetworkCallback,
+     * which reaches IConnectivityManager.listenForNetwork with the guest package name. Android 17
+     * then rejects the call with "Package com.google.android.gms does not belong to <host uid>".
+     * Retry with the host package name so network callbacks (and FCM's network monitor) work.
+     */
+    @ProxyMethod("listenForNetwork")
+    public static class ListenForNetwork extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                return method.invoke(who, args);
+            } catch (Throwable first) {
+                try {
+                    Object[] normalized = normalizeCallingPackages(args);
+                    if (normalized != null) {
+                        return method.invoke(who, normalized);
+                    }
+                } catch (Throwable second) {
+                    Slog.w(TAG, "listenForNetwork failed after package normalization: " + second.getMessage());
+                }
+                Slog.w(TAG, "listenForNetwork failed: " + first.getMessage());
+                return null;
+            }
+        }
+
+        private static Object[] normalizeCallingPackages(Object[] args) {
+            if (args == null) {
+                return null;
+            }
+            String hostPkg = BlackBoxCore.getHostPkg();
+            if (hostPkg == null || hostPkg.isEmpty()) {
+                return null;
+            }
+            Object[] copy = args.clone();
+            boolean changed = false;
+            for (int i = 0; i < copy.length; i++) {
+                if (copy[i] instanceof String) {
+                    String value = (String) copy[i];
+                    if (value != null && !value.equals(hostPkg) && value.indexOf('.') > 0) {
+                        copy[i] = hostPkg;
+                        changed = true;
+                    }
+                }
+            }
+            return changed ? copy : null;
         }
     }
 
