@@ -1,147 +1,56 @@
-# Blacks BlackBox - [▣] ᚠᛟᚱᚲ
+# Inside Out
 
-Android app virtualization fork focused on modern Android compatibility and practical validation workflows.
+A lean, private, open-source Android app sandbox — run isolated copies of the apps you choose, without root.
 
-**In short**: Android 14+ support, Android 16 network/compat hardening, QoL improvements, and slight privacy hardening!
+Inside Out is a fork of [Blacks-BlackBox](https://github.com/Black00Z/Blacks-BlackBox) (Apache-2.0), part of the
+VirtualApp → BlackBox → NewBlackbox lineage. It uses Android app virtualization to run guest apps inside a separate
+virtual user space, so each copy has its own data, its own login and its own launcher entry — no ads, no telemetry,
+no account with us.
 
+> **Status: v0.1.0 (early).** This fork starts from Blacks-BlackBox 4.9 with a new identity, palette and icon.
+> Feature trimming, privacy hardening and UI work are in progress.
 
-## Why this fork? + Scope
+## What it does (inherited from upstream 4.9)
 
-I made this fork to make the apps I actually care about usable in a virtualized setup.
+- Install and run apps inside isolated virtual users ("spaces") — multiple copies of the same app, each with its own data
+- Split-APK / `.apks` support, APK import via share sheet, gallery sharing into guest apps
+- Per-app device identity spoofing, GMS helper, freeze / auto-freeze of guests
+- Backup / restore of guest packages (`.00z` archives)
+- Work-profile / multi-user support, Android 14–16 hardening from upstream
 
-- Priority target: BlackBox working in Work Profile + Instagram support
+## Direction for this fork
 
-- Not everything works yet (and it might never fully do). This fork is deliberately focused on apps I use.
+- **Lean** — strip non-essential modules from the host app so it stays small and predictable
+- **Private** — no analytics, no ads, no network calls except what installing guest apps needs; per-app permission
+  toggles and clipboard isolation on by default
+- **Sleek** — a modern, quiet UI over the same virtualization engine
+- **Open** — Apache-2.0, reproducible build notes, GitHub releases with signed APKs
 
-- I *might* take requests if an app is genuinely needed.
-- No game support for now (it’s a whole different level of work) besides Hill Climb Racing and Geometry Dash Lite. (Used for testing the BlackBox).
+## Build
 
+Requirements:
 
-## Changes vs BlackBox & NewBlackbox
-
-- Work profiles now work 100% in my validation path
-
-- Android 14+/16 compatibility hardening via additional/updated system-service hooks (e.g. Credential Manager, IME/InputMethodManager, telephony registry)
-
-- Privacy-first behavior tightened in PackageManager surfaces, with an explicit opt-in compatibility fallback toggle (`host_signing_fallback`)
-
-## Changelog
-
-<details>
-<summary>15.12.26 - 4.9 - Stable Beta: Browser, WebView, Backup, Restore and more!</summary>
-
-### Adblock via VPN Toggle
-The BBox now blocks ads with a DNS filter through Android’s local VPN. It checks for a new filter list when you turn it on or open BlackBox, then about every 4 hours while BlackBox stays active.
-
-### Backup, Restore, Cloning and Android IDs
-Apps can be exported as `.00z` packages, with or without their data, and restored later! I also made app discovery and APK/APKS installation more reliable. Virtual Android IDs stay the same between launches.
-
-### WebView and Browser
-Every virtual process gets its own WebView data directory. I tested an embedded login and cache flow on Android 12, plus cloned Brave 1.88.136 and Firefox 155.0.1.
-
-### A few more things
-The Freeze button can be moved by holding it, and its position is saved. I also improved Gallery and MediaStore handling.
-
-</details>
-
----
-
----
-
-<details>
-<summary> 10.05.26 - 4.7 Update: .apks support and gallery reworked and updated slightly </summary>
-
-### Gallery . ݁₊ ⊹ . ݁˖ . ݁
-
-Gallery preview now exposes a ```Share to app``` sheet inside Black's B-Box. Images and videos are shared as URIs, and the selected app is started with temporary read permission when it supports the content type. (Beta, at best)
-
-#### APKS / Split APK install
-Added support for installing `.apks` bundles inside Black's B-Box.
-
-If you have a split APK bundle, rename it to `.apks` and install it from inside Black's B-Box through the normal import flow.
-</details>
-
----
-
-<details>
-<summary> 30.03.26 - 4.6 Update: Freezing, Device Spoofing, and Media Sharing  </summary>
-
-### Gallery . ݁₊ ⊹ . ݁˖ . ݁
-
-Added a ```Send to BlackBox Gallery``` share target that lets users send photos and videos from the phone’s gallery into the virtualized B-Box.
-
-Also includes a barebones gallery app inside Black's B-Box. It even plays videos!
-Barebones, but it works!
-
-#### Freeze ₊˚｡⋆❆⋆｡˚₊
-
-Added a freezer button that lets you instantly freeze and kill a running app.
-
-Ending Instagram doomscrolling with a single click. It is satisfying to do to be honest.
->Settings -> ```Freeze App instantly```
-
-Also added an auto-freeze feature that can automatically freeze apps when you leave BlackBox.
->Main view -> Snowflake button
-
-Lastly you can choose per app whether it should be excluded from auto-freeze, so selected apps stay running while everything else is frozen automatically. A bit janky, but it works.
-
->Enable auto-freeze -> Long-press app in Black’s B-Box -> ```Freeze Options```
-
-#### 𝔻𝕖𝕧𝕚𝕔𝕖 𝕊𝕡𝕠𝕠𝕗𝕚𝕟𝕘
-
-Added device spoofing, so apps inside BlackBox can see a custom device model, manufacturer, and Android ID.
->Main view -> More options menu -> ```Device Spoofing```
-</details>
-
----
-
-<details>
-<summary> 27.03.26 - Browser works now </summary>
-
-Brave Browser now runs inside Black’s B-Box on Android 16 (launches successfully and reaches the home/new-tab screen).
-</details>
-
----
-
-## Current status
-
-- Builds successfully with `:app:assembleDebug`
-- Targets physical ARM64 devices as the primary test path
-- Smoke install+launch flow validated for main + work profiles
-- VPN mode intentionally disabled on Android 14+ until full forwarding is implemented, it was simply not working
-
-
-## Project goals (maybe)
-
-- Improve Android 14+/16 app compatibility (system-service enforcement + crash fixes)
-- Keep validation practical: smoke install/launch runs that produce logs + screenshots
-- Support both main profile and work profiles (multi-user aware)
-- Prefer privacy-first defaults, with explicit opt-in compatibility fallbacks when needed
-
-
-## Quick start
+- JDK 21
+- Android SDK with platform `android-35`, build-tools `35.0.0`, NDK `28.2.13676358`
+- `local.properties` pointing at your SDK (`sdk.dir=...`)
 
 ```bash
-./gradlew :app:assembleDebug
-
-adb devices
-adb -s YOUR_DEVICE_SERIAL install --user 0 -r app/build/outputs/apk/debug/BlackBox_*_universal-debug.apk
+./gradlew :app:assembleDebug      # debug APK (per-ABI + universal)
+./gradlew :app:assembleRelease    # release APK (needs keystore.properties, see app/build.gradle)
 ```
 
-Replace `0` with the Android user ID of the work profile when installing there.
+APKs are emitted to `app/build/outputs/apk/<variant>/`. Only `arm64-v8a` and `armeabi-v7a` are built — the engine
+ships prebuilt ARM natives and will not run on x86 emulators.
 
-The build includes `arm64-v8a` and `armeabi-v7a`; x86/x86_64 are not currently supported.
+Windows note: the build includes a small Gradle fix in `Bcore/build.gradle` that sanitizes paths in `aidl`-generated
+Java comments (otherwise Windows paths containing `\u` fail to compile).
 
+## Credits & license
 
-## Credits
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-- Black00Z - Blacks BlackBox
-- ALEX5402 - NewBlackbox
-- asLody - VirtualApp
-- didi - VirtualAPK
-- jmpews - Dobby
-- hexhacking - xDL
-- CodingGay - BlackReflection
-- tiann - FreeReflection
-
-Made with (a lot of) Legacy Code and AI.
+Inside Out builds on the work of:
+[Black00Z/Blacks-BlackBox](https://github.com/Black00Z/Blacks-BlackBox) ·
+[ALEX5402/NewBlackbox](https://github.com/ALEX5402/NewBlackbox) ·
+[asLody/VirtualApp](https://github.com/asLody/VirtualApp) ·
+didi/VirtualAPK · jmpews/Dobby · hexhacking/xDL · CodingGay/BlackReflection · tiann/FreeReflection.

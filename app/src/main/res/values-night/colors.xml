@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#0F172A</color>
-    <color name="primary_dark">#020617</color>
-    <color name="primary_light">#1E293B</color>
+    <color name="primary">#1B1840</color>
+    <color name="primary_dark">#0F0D26</color>
+    <color name="primary_light">#2C2766</color>
     <color name="accent">#FFFFFF</color>
-    <color name="primary_text">#E2E8F0</color>
-    <color name="secondary_text">#94A3B8</color>
+    <color name="primary_text">#E4E2F5</color>
+    <color name="secondary_text">#9C99C2</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="background">#020617</color>
-    <color name="surface">#0B1220</color>
-    <color name="surface_variant">#1E293B</color>
-    <color name="on_surface">#E2E8F0</color>
-    <color name="fab_tint">#38BDF8</color>
+    <color name="background">#0B0A1A</color>
+    <color name="surface">#14122B</color>
+    <color name="surface_variant">#262247</color>
+    <color name="on_surface">#E4E2F5</color>
+    <color name="fab_tint">#8B7CF8</color>
+    <color name="ic_launcher_adaptive_bg">#1E1A4D</color>
 </resources>

@@ -47,3 +47,9 @@ BlacksBlackBox.png
 
 # Historical one-off excludes
 app/release/
+
+# Inside Out local toolchain & signing secrets
+.toolchain/
+keystore.properties
+*.keystore
+*.jks

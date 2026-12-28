@@ -1,0 +1,22 @@
+Inside Out
+Copyright 2026 the Inside Out contributors
+
+This product is a fork of Blacks-BlackBox and includes or is derived from the
+following open-source projects. We are grateful to their authors:
+
+  * Blacks-BlackBox - Copyright Black00Z - Apache License 2.0
+      https://github.com/Black00Z/Blacks-BlackBox
+  * NewBlackbox - Copyright ALEX5402 - Apache License 2.0
+      https://github.com/ALEX5402/NewBlackbox
+  * BlackBox (original) - Apache License 2.0
+  * VirtualApp - Copyright asLody - Apache License 2.0 (see upstream LICENSE)
+      https://github.com/asLody/VirtualApp
+  * VirtualAPK - Copyright didi - Apache License 2.0
+  * Dobby - Copyright jmpews - Apache License 2.0
+  * xDL - Copyright hexhacking - Apache License 2.0
+  * BlackReflection - Copyright CodingGay - Apache License 2.0
+  * FreeReflection - Copyright tiann - Apache License 2.0
+
+Changes made for Inside Out (branding, privacy/lean-up edits and UI work) are
+released under the Apache License 2.0, the same license as the upstream project.
+See LICENSE for the full license text.

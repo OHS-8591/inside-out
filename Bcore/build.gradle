@@ -73,6 +73,28 @@ tasks.withType(Javadoc) {
     options.addStringOption('charSet', 'UTF-8')
 }
 
+// Windows fix: aidl writes its own command line (with backslashed paths such as
+// "...\system\user\...") into a comment at the top of the generated Java files.
+// javac processes unicode escapes even in comments, so "\u" in those paths breaks
+// the build with "illegal unicode escape". Sanitize the generated comment lines.
+tasks.withType(JavaCompile).configureEach {
+    doFirst {
+        def aidlOut = layout.buildDirectory.dir("generated/aidl_source_output_dir").get().asFile
+        if (aidlOut.exists()) {
+            fileTree(aidlOut).matching { include "**/*.java" }.forEach { f ->
+                def text = f.getText("UTF-8")
+                def fixed = text.readLines().collect { line ->
+                    def t = line.trim()
+                    (t.startsWith("*") || t.startsWith("/*")) ? line.replace("\\", "/") : line
+                }.join("\n") + "\n"
+                if (fixed != text) {
+                    f.setText(fixed, "UTF-8")
+                }
+            }
+        }
+    }
+}
+
 
 dependencies {
     implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])
