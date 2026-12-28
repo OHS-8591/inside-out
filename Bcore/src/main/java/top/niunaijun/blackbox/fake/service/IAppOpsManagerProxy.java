@@ -44,17 +44,30 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String methodName = method.getName();
-        
-        
-        
-        if (methodName.startsWith("check") || 
-            methodName.startsWith("note") || 
-            methodName.startsWith("start")) {
+        if (methodName.startsWith("check") ||
+            methodName.startsWith("note") ||
+            methodName.startsWith("start") ||
+            methodName.startsWith("unsafeCheck")) {
+            String guestPackage = top.niunaijun.blackbox.app.BActivityThread.getAppPackageName();
+            if (guestPackage != null
+                    && top.niunaijun.blackbox.app.BActivityThread.getAppConfig() != null) {
+                String opName = extractOpName(args);
+                String group = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy.groupForOpName(opName);
+                if (group != null) {
+                    boolean allowed = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                            .isGroupEffectivelyAllowed(
+                                    top.niunaijun.blackbox.app.BActivityThread.getUserId(),
+                                    guestPackage, group);
+                    if (!allowed) {
+                        Slog.d(TAG, "AppOps " + methodName + " DENIED op=" + opName
+                                + " group=" + group + " for " + guestPackage);
+                    }
+                    return allowed ? AppOpsManager.MODE_ALLOWED : AppOpsManager.MODE_IGNORED;
+                }
+            }
             Slog.d(TAG, "AppOps invoke: Bypassing system for " + methodName + ", allowing operation");
             return AppOpsManager.MODE_ALLOWED;
         }
-        
-        
         if (methodName.startsWith("finish")) {
             Slog.d(TAG, "AppOps invoke: Bypassing system for " + methodName);
             return null;
@@ -212,6 +225,26 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             }
             return method.invoke(who, args);
         }
+    }
+
+    private static String extractOpName(Object[] args) {
+        if (args == null) return null;
+        for (Object arg : args) {
+            if (arg instanceof Integer) {
+                String name = getOpPublicName((Integer) arg);
+                if (name != null) return name;
+            }
+        }
+        for (Object arg : args) {
+            if (arg instanceof String) {
+                String value = (String) arg;
+                if (value != null && !value.isEmpty()
+                        && (value.startsWith("android:") || value.contains("_"))) {
+                    return value;
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean isMediaStorageOrAudioOp(String opPublicNameOrStr) {

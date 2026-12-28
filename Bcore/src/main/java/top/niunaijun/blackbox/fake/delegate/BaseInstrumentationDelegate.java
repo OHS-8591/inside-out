@@ -550,6 +550,10 @@ public class BaseInstrumentationDelegate extends Instrumentation {
     }
 
     public ActivityResult execStartActivity(Context context, IBinder binder, IBinder binder1, Activity activity, Intent intent, int i, Bundle bundle) throws Throwable {
+        ActivityResult permissionResult = top.niunaijun.blackbox.fake.service.GuestPermissionRequests.handle(intent, i);
+        if (permissionResult != null) {
+            return permissionResult;
+        }
         if (isGuestBrowserRoleRequest(intent)) {
             return cancelGuestBrowserRoleRequest(intent, i);
         }
@@ -568,6 +572,10 @@ public class BaseInstrumentationDelegate extends Instrumentation {
     }
 
     public ActivityResult execStartActivity(Context context, IBinder binder, IBinder binder1, String str, Intent intent, int i, Bundle bundle) throws Throwable {
+        ActivityResult permissionResult = top.niunaijun.blackbox.fake.service.GuestPermissionRequests.handle(intent, i);
+        if (permissionResult != null) {
+            return permissionResult;
+        }
         if (isGuestBrowserRoleRequest(intent)) {
             return cancelGuestBrowserRoleRequest(intent, i);
         }
@@ -586,6 +594,10 @@ public class BaseInstrumentationDelegate extends Instrumentation {
     }
 
     public ActivityResult execStartActivity(Context context, IBinder binder, IBinder binder1, Fragment fragment, Intent intent, int i) throws Throwable {
+        ActivityResult permissionResult = top.niunaijun.blackbox.fake.service.GuestPermissionRequests.handle(intent, i);
+        if (permissionResult != null) {
+            return permissionResult;
+        }
         if (isGuestBrowserRoleRequest(intent)) {
             return cancelGuestBrowserRoleRequest(intent, i);
         }
@@ -603,6 +615,10 @@ public class BaseInstrumentationDelegate extends Instrumentation {
     }
 
     public ActivityResult execStartActivity(Context context, IBinder binder, IBinder binder1, Activity activity, Intent intent, int i) throws Throwable {
+        ActivityResult permissionResult = top.niunaijun.blackbox.fake.service.GuestPermissionRequests.handle(intent, i);
+        if (permissionResult != null) {
+            return permissionResult;
+        }
         if (isGuestBrowserRoleRequest(intent)) {
             return cancelGuestBrowserRoleRequest(intent, i);
         }
@@ -620,6 +636,10 @@ public class BaseInstrumentationDelegate extends Instrumentation {
     }
 
     public ActivityResult execStartActivity(Context context, IBinder binder, IBinder binder1, Fragment fragment, Intent intent, int i, Bundle bundle) throws Throwable {
+        ActivityResult permissionResult = top.niunaijun.blackbox.fake.service.GuestPermissionRequests.handle(intent, i);
+        if (permissionResult != null) {
+            return permissionResult;
+        }
         if (isGuestBrowserRoleRequest(intent)) {
             return cancelGuestBrowserRoleRequest(intent, i);
         }
@@ -639,6 +659,10 @@ public class BaseInstrumentationDelegate extends Instrumentation {
 
     @TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR1)
     public ActivityResult execStartActivity(Context context, IBinder iBinder, IBinder iBinder2, Activity activity, Intent intent, int i, Bundle bundle, UserHandle userHandle) throws Throwable {
+        ActivityResult permissionResult = top.niunaijun.blackbox.fake.service.GuestPermissionRequests.handle(intent, i);
+        if (permissionResult != null) {
+            return permissionResult;
+        }
         if (isGuestBrowserRoleRequest(intent)) {
             return cancelGuestBrowserRoleRequest(intent, i);
         }

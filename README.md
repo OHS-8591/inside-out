@@ -11,14 +11,19 @@ No ads, no telemetry, no account with us.
 | --- | --- | --- |
 | ![Light](docs/screenshots/main-light.png) | ![Dark](docs/screenshots/main-dark.png) | ![Empty](docs/screenshots/empty-state.png) |
 
-> **Status: v0.1.0 (early).** Built on Blacks-BlackBox 4.9 with a new identity and UI, plus a lean/privacy pass.
-> Validated on a Samsung Galaxy S26 FE (Android 17, arm64): cloning and launching Discord and Faden inside a
-> space works, and signing in to a second Discord account inside a space succeeds. Push notifications are not
-> working yet — see [On-device notes](#on-device-notes).
+> **Status: v0.1.1 (early).** Built on Blacks-BlackBox 4.9 with a new identity and UI, plus a lean/privacy pass,
+> per-clone permissions and a tagged notification relay. Validated on a Samsung Galaxy S26 FE (Android 17, arm64):
+> cloning and launching Discord and Faden inside a space works, signing in to a second Discord account inside a
+> space succeeds, and permissions and the notification relay work. FCM push is not available yet — see
+> [On-device notes](#on-device-notes).
 
 | Discord running inside a space | Faden running inside a space |
 | --- | --- |
 | ![Discord](docs/screenshots/inside-discord.png) | ![Faden](docs/screenshots/inside-faden.png) |
+
+| Per-clone permissions | Tagged notification relay |
+| --- | --- |
+| ![Permissions](docs/screenshots/permissions.png) | ![Relay notifications](docs/screenshots/relay-notifications.png) |
 
 ## What it does
 
@@ -30,6 +35,16 @@ No ads, no telemetry, no account with us.
 - **Per-space privacy controls** — device identity spoofing (manufacturer, model, Android ID) and a GMS helper
   (Settings → GMS Manager) that installs Google Play services into a space for sign-in and push support. GMS helper
   packages are hidden from the space's app grid.
+- **Per-clone permissions** — long-press any app in a space → **Permissions**. Every `(space, app)` pair has its own
+  switches for Camera, Microphone, Location, Photos & media, Contacts, Calendar, Phone & SMS, Nearby devices, Body
+  sensors and Notifications. Sensitive groups start off; Photos & media and Notifications start on. Turning a switch
+  on first asks Android for Inside Out's own permission; when a clone asks for a denied group it is refused
+  immediately and a toast points to Inside Out → Permissions. Other spaces and apps are unaffected.
+- **Notification relay** — notifications posted by a running clone are mirrored as Inside Out notifications titled
+  `App · Space` (for example `Discord · Alt`) with the guest app icon and a per-clone channel, so each clone's
+  alerts can be tuned separately. Tapping opens that clone in its space. Foreground-service and group-summary
+  notifications are skipped, and uninstalling a clone removes its relayed notifications. The relay only works while
+  the clone's process is alive; FCM push is still not available.
 - **Guest app tools** — freeze / auto-freeze (with an optional instant freeze button), backup & restore app + data,
   launcher shortcuts, app gallery sharing, split-APK support, work-profile / multi-user support.
 - **Background service** — on by default. On Android 14+ the system freezes cached processes, which kills the
@@ -52,6 +67,8 @@ No ads, no telemetry, no account with us.
 - The host app makes no analytics/telemetry calls and needs no network permission of its own beyond what the
   virtualization engine declares for guests.
 - Removed the host VPN/ad-block code paths and the Samsung login fallback; theme now follows the system by default.
+- Per-clone permission switches and a space-tagged notification relay replace upstream's blanket guest permission
+  grants and untagged notification passthrough.
 
 **Sleek**
 
@@ -78,11 +95,25 @@ Tested on a non-rooted Samsung Galaxy S26 FE (`SM-S741U`, Android 17 / SDK 37, a
   `IConnectivityManagerProxy` replaces the guest package name ("com.google.android.gms") with the host package so
   Android 17 accepts network callbacks from sandboxed GMS.
 - **Sign-in** — logging in to a second Discord account inside a space works.
-- **Push notifications are not working yet.** With GMS enabled in the space, Discord's `FirebaseMessaging` fails to
-  fetch an FCM token (`AUTHENTICATION_FAILED`), and the sandboxed Play Store helper crashes on a content-provider
-  query (`SecurityException: Package com.android.vending does not belong to <host uid>`). Notifications may still
-  arrive while the clone process is alive, but there is no reliable background push yet.
-- **Not yet validated on device**: Play Integrity/attestation behavior, backup & restore, payment apps.
+- **Per-clone permissions** — defaults deny Camera / Microphone / Location / Contacts / Calendar / Phone & SMS /
+  Nearby devices / Body sensors while Photos & media and Notifications start on. Enabling Microphone asked for
+  Inside Out's own `RECORD_AUDIO` permission and then both `checkSelfPermission` and `requestPermissions` inside the
+  clone returned granted; Ask Camera / Ask Contacts were denied immediately with a toast naming the app and space.
+  The same app in another space stayed denied independently. Android 16/17 caches permission results in-process
+  (`PropertyInvalidatedCache` in `PermissionManager`); guest processes now disable those caches so toggles apply
+  without restarting the clone. Group-level AppOps gating is implemented but was not exercised with a hardware
+  access probe.
+- **Notification relay** — a probe app and Discord's own "Get Google Play services" alert both relayed as
+  `PermProbe · Alt` / `Discord · Alt` with the guest icon, the original body and a tap that opens the clone in its
+  space; auto-cancel removed them, renaming the space updated titles, toasts and channel labels, and uninstalling the
+  clone in `Space 3` removed its relayed notification. Foreground-service and group-summary notifications are
+  skipped. This is a relay, not a push fix: it only fires while the clone process is alive.
+- **Push notifications (FCM) are still not working.** With GMS enabled in the space, Discord's `FirebaseMessaging`
+  fails to fetch an FCM token (`AUTHENTICATION_FAILED`), and the sandboxed Play Store helper crashes on a
+  content-provider query (`SecurityException: Package com.android.vending does not belong to <host uid>`). Relayed
+  notifications may arrive while the clone process is alive, but there is no reliable background push yet.
+- **Not yet validated on device**: Play Integrity/attestation behavior, backup & restore, payment apps; the new
+  permission and relay hooks were only exercised on Android 17 (not on older releases).
 
 ## Build
 
@@ -120,7 +151,7 @@ If the repository has these secrets, CI also builds the signed release APKs on b
 | `INSIDEOUT_KEY_ALIAS` | key alias (e.g. `insideout`) |
 | `INSIDEOUT_KEY_PASSWORD` | key password |
 
-Pushing a tag like `v0.1.0` then publishes a GitHub Release with the arm64-v8a, armeabi-v7a and universal APKs
+Pushing a tag like `v0.1.1` then publishes a GitHub Release with the arm64-v8a, armeabi-v7a and universal APKs
 attached. See [CHANGELOG.md](CHANGELOG.md) for the feature/fix history.
 
 ### UI previews without a device

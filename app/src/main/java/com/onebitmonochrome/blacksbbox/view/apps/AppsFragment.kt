@@ -38,6 +38,7 @@ import com.onebitmonochrome.blacksbbox.util.MemoryManager
 import com.onebitmonochrome.blacksbbox.util.toast
 import com.onebitmonochrome.blacksbbox.view.base.LoadingActivity
 import com.onebitmonochrome.blacksbbox.view.main.MainActivity
+import com.onebitmonochrome.blacksbbox.view.permission.AppPermissionsActivity
 import java.util.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -426,6 +427,15 @@ class AppsFragment : Fragment() {
 
                                     R.id.app_shortcut -> {
                                         ShortcutUtil.createShortcut(requireContext(), userID, data)
+                                    }
+
+                                    R.id.app_permissions -> {
+                                        AppPermissionsActivity.start(
+                                                requireContext(),
+                                                userID,
+                                                data.packageName,
+                                                data.name
+                                        )
                                     }
 
                                     R.id.app_freeze_options -> {

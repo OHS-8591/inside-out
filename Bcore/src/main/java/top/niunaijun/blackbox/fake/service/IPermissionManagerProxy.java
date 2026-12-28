@@ -2,6 +2,8 @@ package top.niunaijun.blackbox.fake.service;
 
 import android.content.pm.PackageManager;
 
+import java.lang.reflect.Method;
+
 import black.android.app.BRActivityThread;
 import black.android.app.BRContextImpl;
 import black.android.os.BRServiceManager;
@@ -21,6 +23,7 @@ public class IPermissionManagerProxy extends BinderInvocationStub {
 
     public IPermissionManagerProxy() {
         super(BRServiceManager.get().getService(P));
+        top.niunaijun.blackbox.utils.PermissionCacheCompat.disableLocalCaches();
     }
 
     @Override
@@ -33,6 +36,38 @@ public class IPermissionManagerProxy extends BinderInvocationStub {
         replaceSystemService("permissionmgr");
         BRActivityThread.getWithException()._set_sPermissionManager(proxyInvocation);
         
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        String name = method.getName();
+        if (("checkPermission".equals(name) || "checkUidPermission".equals(name))
+                && args != null && args.length > 0) {
+            String guestPackage = top.niunaijun.blackbox.app.BActivityThread.getAppPackageName();
+            if (guestPackage != null
+                    && top.niunaijun.blackbox.app.BActivityThread.getAppConfig() != null) {
+                for (Object arg : args) {
+                    if (arg instanceof String) {
+                        String permission = (String) arg;
+                        String group = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                                .groupForPermission(permission);
+                        if (group != null) {
+                            boolean allowed = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                                    .isEffectivelyAllowed(
+                                            top.niunaijun.blackbox.app.BActivityThread.getUserId(),
+                                            guestPackage, permission);
+                            top.niunaijun.blackbox.utils.Slog.d(TAG, name + ": " + permission
+                                    + " -> " + (allowed ? "GRANTED" : "DENIED")
+                                    + " for " + guestPackage);
+                            return allowed
+                                    ? PackageManager.PERMISSION_GRANTED
+                                    : PackageManager.PERMISSION_DENIED;
+                        }
+                    }
+                }
+            }
+        }
+        return super.invoke(proxy, method, args);
     }
 
     @Override

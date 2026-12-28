@@ -754,32 +754,36 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         }
     }
 
+    static boolean isGuestPackage(String packageName) {
+        return packageName != null
+                && BActivityThread.getAppConfig() != null
+                && packageName.equals(BActivityThread.getAppPackageName());
+    }
+
+    private static Object checkGuestPermission(String permission, String packageName) {
+        String group = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy.groupForPermission(permission);
+        if (group == null) {
+            return null;
+        }
+        boolean allowed = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                .isEffectivelyAllowed(BActivityThread.getUserId(), packageName, permission);
+        Slog.d(TAG, "Permission " + permission + " for " + packageName + " -> "
+                + (allowed ? "GRANTED" : "DENIED"));
+        return allowed ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
+    }
+
     @ProxyMethod("checkPermission")
     public static class SimpleAudioPermissionHook extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
-            String packageName = (String) args[1];
-            
-            
-            if (isAudioPermission(permission)) {
-                Slog.d(TAG, "SimpleAudioPermissionHook: Granting audio permission: " + permission + " to " + packageName);
-                return PackageManager.PERMISSION_GRANTED;
+            String packageName = args.length > 1 ? (String) args[1] : null;
+            if (isGuestPackage(packageName)) {
+                Object result = checkGuestPermission(permission, packageName);
+                if (result != null) {
+                    return result;
+                }
             }
-
-            
-            if (isStorageOrMediaPermission(permission)) {
-                Slog.d(TAG, "SimpleAudioPermissionHook: Granting storage/media permission: " + permission + " to " + packageName);
-                return PackageManager.PERMISSION_GRANTED;
-            }
-            
-            
-            if (isNotificationOrXiaomiPermission(permission)) {
-                Slog.d(TAG, "SimpleAudioPermissionHook: Granting notification/Xiaomi permission: " + permission + " to " + packageName);
-                return PackageManager.PERMISSION_GRANTED;
-            }
-            
-            
             return method.invoke(who, args);
         }
     }
@@ -789,27 +793,13 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
-            String packageName = (String) args[1];
-            
-            
-            if (isAudioPermission(permission)) {
-                Slog.d(TAG, "CheckSelfPermission: Granting audio permission: " + permission + " to " + packageName);
-                return PackageManager.PERMISSION_GRANTED;
+            String packageName = args.length > 1 ? (String) args[1] : null;
+            if (isGuestPackage(packageName)) {
+                Object result = checkGuestPermission(permission, packageName);
+                if (result != null) {
+                    return result;
+                }
             }
-
-            
-            if (isStorageOrMediaPermission(permission)) {
-                Slog.d(TAG, "CheckSelfPermission: Granting storage/media permission: " + permission + " to " + packageName);
-                return PackageManager.PERMISSION_GRANTED;
-            }
-            
-            
-            if (isNotificationOrXiaomiPermission(permission)) {
-                Slog.d(TAG, "CheckSelfPermission: Granting notification/Xiaomi permission: " + permission + " to " + packageName);
-                return PackageManager.PERMISSION_GRANTED;
-            }
-            
-            
             return method.invoke(who, args);
         }
     }
@@ -819,31 +809,14 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
-            String packageName = (String) args[1];
-            
-            
-            if (isAudioPermission(permission)) {
-                Slog.d(TAG, "ShouldShowRequestPermissionRationale: Not showing rationale for audio permission: " + permission);
+            String packageName = args.length > 1 ? (String) args[1] : null;
+            if (isGuestPackage(packageName)
+                    && top.niunaijun.blackbox.entity.pm.AppPermissionPolicy.groupForPermission(permission) != null) {
                 return false;
             }
-
-            
-            if (isStorageOrMediaPermission(permission)) {
-                Slog.d(TAG, "ShouldShowRequestPermissionRationale: Not showing rationale for storage/media permission: " + permission);
-                return false;
-            }
-            
-            
-            if (isNotificationOrXiaomiPermission(permission)) {
-                Slog.d(TAG, "ShouldShowRequestPermissionRationale: Not showing rationale for notification/Xiaomi permission: " + permission);
-                return false;
-            }
-            
-            
             return method.invoke(who, args);
         }
     }
-
     @ProxyMethod("requestPermissions")
     public static class RequestPermissions extends MethodHook {
         @Override

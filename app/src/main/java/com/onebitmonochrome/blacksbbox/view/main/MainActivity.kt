@@ -152,6 +152,27 @@ class MainActivity : LoadingActivity() {
         } catch (e: Exception) {
             Log.e(TAG, "Error refreshing freeze FAB state: ${e.message}")
         }
+        try {
+            // Keep the cached host OS grants current in case they changed in system settings.
+            top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                    .refreshHostPermissions(applicationContext)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error refreshing permission state: ${e.message}")
+        }
+        try {
+            // Mirror space names into the cross-process store used by the relay and toasts.
+            for (user in BlackBoxCore.get().users) {
+                val remark = AppManager.mRemarkSharedPreferences
+                        .getString("Remark${user.id}", null)
+                if (remark.isNullOrBlank()) {
+                    top.niunaijun.blackbox.entity.user.SpaceNameStore.removeName(user.id)
+                } else {
+                    top.niunaijun.blackbox.entity.user.SpaceNameStore.setName(user.id, remark)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error syncing space names: ${e.message}")
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -385,6 +406,11 @@ class MainActivity : LoadingActivity() {
                 prefill = current
         ) { value ->
             AppManager.mRemarkSharedPreferences.edit { putString("Remark$userId", value) }
+            try {
+                top.niunaijun.blackbox.entity.user.SpaceNameStore.setName(userId, value)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error saving space name: ${e.message}")
+            }
             rebuildSpaceTabs(viewBinding.viewPager.currentItem)
         }
     }

@@ -9,7 +9,9 @@ import top.niunaijun.blackbox.app.BActivityThread
 import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
+import com.onebitmonochrome.blacksbbox.R
 import com.onebitmonochrome.blacksbbox.app.App
+import com.onebitmonochrome.blacksbbox.app.AppManager
 import com.onebitmonochrome.blacksbbox.app.AppFreezeButtonManager
 import com.onebitmonochrome.blacksbbox.app.AppFreezeManager
 import com.onebitmonochrome.blacksbbox.biz.cache.AppSharedPreferenceDelegate
@@ -292,6 +294,29 @@ class BlackBoxLoader {
                                     } catch (e: Exception) {
                                         Log.e(TAG, "Error getting package name: ${e.message}")
                                         "unknown"
+                                    }
+                                }
+
+                                override fun getSpaceDisplayName(userId: Int): String? {
+                                    return try {
+                                        val stored = top.niunaijun.blackbox.entity.user
+                                                .SpaceNameStore.getName(userId)
+                                        if (!stored.isNullOrBlank()) {
+                                            stored
+                                        } else {
+                                            val remark = AppManager.mRemarkSharedPreferences
+                                                    .getString("Remark$userId", null)
+                                            if (!remark.isNullOrBlank()) {
+                                                remark
+                                            } else {
+                                                App.getContext().getString(
+                                                        R.string.space_default_name, userId + 1
+                                                )
+                                            }
+                                        }
+                                    } catch (e: Exception) {
+                                        Log.e(TAG, "Error getting space name: ${e.message}")
+                                        null
                                     }
                                 }
 

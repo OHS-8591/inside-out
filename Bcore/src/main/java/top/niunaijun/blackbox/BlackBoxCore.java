@@ -1295,6 +1295,26 @@ public class BlackBoxCore extends ClientConfiguration {
         return mClientConfiguration.getHostPackageName();
     }
 
+    public String getSpaceDisplayName(int userId) {
+        String name = null;
+        try {
+            name = top.niunaijun.blackbox.entity.user.SpaceNameStore.getName(userId);
+        } catch (Throwable ignored) {
+        }
+        if (name == null || name.trim().isEmpty()) {
+            try {
+                if (mClientConfiguration != null) {
+                    name = mClientConfiguration.getSpaceDisplayName(userId);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (name == null || name.trim().isEmpty()) {
+            name = "Space " + (userId + 1);
+        }
+        return name;
+    }
+
     @Override
     public boolean requestInstallPackage(File file, int userId) {
         return mClientConfiguration.requestInstallPackage(file, userId);

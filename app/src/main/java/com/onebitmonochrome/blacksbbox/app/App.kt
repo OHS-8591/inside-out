@@ -67,6 +67,12 @@ class App : Application() {
             } catch (e: Exception) {
                 Log.e("App", "Error applying theme: ${e.message}")
             }
+            try {
+                top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                        .refreshHostPermissions(this)
+            } catch (e: Exception) {
+                Log.e("App", "Error refreshing permission state: ${e.message}")
+            }
             AppManager.doOnCreate(mContext)
         } catch (e: Exception) {
             Log.e("App", "Error in onCreate: ${e.message}")

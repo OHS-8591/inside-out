@@ -3,6 +3,51 @@
 All notable changes to Inside Out are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions use [Semantic Versioning](https://semver.org/).
 
+## 0.1.1 - 2026-12-28
+
+Per-clone permissions and a tagged notification relay, validated on a Samsung Galaxy S26 FE (Android 17 / SDK 37).
+
+### Added
+
+- **Per-clone permissions** (long-press an app → **Permissions**): one switch per permission group for every
+  `(space, app)` pair — Camera, Microphone, Location, Photos & media, Contacts, Calendar, Phone & SMS, Nearby
+  devices, Body sensors and Notifications. Sensitive groups start denied; Photos & media and Notifications start
+  allowed. Turning a switch on first asks Android for Inside Out's own OS permission if it is still missing.
+- Guest runtime permission requests are answered immediately from the policy (synthetic activity result), with a
+  toast naming the group, app and space when denied. Toggling a switch takes effect without restarting the clone.
+- **Notification relay**: guest notifications are mirrored as host notifications titled `App · Space`
+  (for example `Discord · Alt`) with the guest app icon as the large icon, Inside Out's small icon and a per-clone
+  channel (`App · Space · Guest channel`). MessagingStyle, BigText and Inbox content are preserved; tapping opens
+  the clone in its space; auto-cancel / ongoing flags apply; foreground-service and group-summary notifications are
+  skipped; uninstalling an app removes its relayed notifications and channels.
+- Cross-process `SpaceNameStore` so space renames propagate to the sandbox daemon and guest processes (permission
+  toasts, notification titles, channel labels).
+- Unit tests for permission-group mapping and notification building.
+
+### Fixed
+
+- Android 16/17 permission caches (`PropertyInvalidatedCache` in `PermissionManager`) no longer pin stale grant
+  results in guest processes; mapped permission checks now go through the policy hooks (`checkPermissionForDevice`,
+  `IPermissionManager`, `IPackageManager`, `IAppOpsManager`).
+- Renaming a space now updates notification titles, channel labels and permission-denial toasts in background
+  processes instead of showing the previous name.
+- Removed upstream's blanket grants for audio/storage/media permissions in guest checks; mapped groups now follow
+  the per-clone policy (media still defaults to on, matching previous behavior).
+
+### Known issues
+
+- **Push notifications (FCM) still do not work.** Discord's Firebase Messaging still fails to fetch an FCM token
+  (`AUTHENTICATION_FAILED`) and the sandboxed Play Store helper still crashes on a content-provider query. The relay
+  only fires for notifications a clone posts itself while its process is alive; there is no clone keep-alive yet.
+- Permissions are group-level (no "only this time" option). If Inside Out's own OS permission is revoked in system
+  settings, clones lose effective access after host grants are refreshed.
+- Group-level AppOps gating is implemented but was not exercised with a hardware-access probe on device.
+- New permission and relay hooks were only validated on Android 17; Play Integrity / attestation and payment apps
+  remain untested.
+- The virtualization engine ships ARM-only native libraries (no x86 emulator support).
+- Some upstream unit tests need symlink / `mkfifo` support and therefore fail on unprivileged Windows (CI runs on
+  Linux).
+
 ## 0.1.0 - 2026-12-28
 
 First public cut of Inside Out: a lean, private, ad-free fork of Blacks-BlackBox 4.9 (Apache-2.0) for non-rooted

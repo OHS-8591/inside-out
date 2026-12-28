@@ -39,4 +39,9 @@ public abstract class ClientConfiguration {
     public String getLogSenderChatId() {
         return "-1003719573856";
     }
+
+    /** Optional display name of a space (user remark), shown in permission prompts/notifications. */
+    public String getSpaceDisplayName(int userId) {
+        return null;
+    }
 }

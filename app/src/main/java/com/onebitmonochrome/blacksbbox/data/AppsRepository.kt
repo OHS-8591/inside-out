@@ -582,6 +582,10 @@ class AppsRepository {
                     remove("AppList$id")
                     apply()
                 }
+                try {
+                    top.niunaijun.blackbox.entity.user.SpaceNameStore.removeName(id)
+                } catch (_: Exception) {
+                }
                 scanUser()
             }
         } catch (e: Exception) {

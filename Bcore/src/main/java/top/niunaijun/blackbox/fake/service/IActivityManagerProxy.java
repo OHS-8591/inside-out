@@ -954,29 +954,53 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
+    @ProxyMethod("checkPermissionForDevice")
+    public static class CheckPermissionForDevice extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            top.niunaijun.blackbox.utils.PermissionCacheCompat.disableLocalCaches();
+            String permission = (args != null && args.length > 0 && args[0] instanceof String)
+                    ? (String) args[0] : null;
+            String guestPackage = BActivityThread.getAppPackageName();
+            if (guestPackage != null && BActivityThread.getAppConfig() != null && permission != null) {
+                String group = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                        .groupForPermission(permission);
+                if (group != null) {
+                    boolean allowed = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                            .isEffectivelyAllowed(BActivityThread.getUserId(), guestPackage, permission);
+                    Slog.d(TAG, "checkPermissionForDevice: " + permission + " -> "
+                            + (allowed ? "GRANTED" : "DENIED") + " for " + guestPackage);
+                    return allowed ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
+                }
+            }
+            return method.invoke(who, args);
+        }
+    }
+
     @ProxyMethod("checkPermission")
     public static class checkPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             MethodParameterUtils.replaceLastUid(args);
             String permission = (String) args[0];
-            if (permission.equals(Manifest.permission.ACCOUNT_MANAGER)
-                    || permission.equals(Manifest.permission.SEND_SMS)) {
+            String guestPackage = BActivityThread.getAppPackageName();
+            if (guestPackage != null && BActivityThread.getAppConfig() != null && permission != null) {
+                String group = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy.groupForPermission(permission);
+                if (group != null) {
+                    boolean allowed = top.niunaijun.blackbox.entity.pm.AppPermissionPolicy
+                            .isEffectivelyAllowed(BActivityThread.getUserId(), guestPackage, permission);
+                    Slog.d(TAG, "checkPermission: " + permission + " -> "
+                            + (allowed ? "GRANTED" : "DENIED") + " for " + guestPackage);
+                    return allowed ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED;
+                }
+            }
+            if (permission != null && permission.equals(Manifest.permission.ACCOUNT_MANAGER)) {
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
-            
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "ActivityManager checkPermission: Granting audio permission: " + permission);
                 return PackageManager.PERMISSION_GRANTED;
             }
-
-            
-            if (isStorageOrMediaPermission(permission)) {
-                Slog.d(TAG, "ActivityManager checkPermission: Granting storage/media permission: " + permission);
-                return PackageManager.PERMISSION_GRANTED;
-            }
-            
             return method.invoke(who, args);
         }
     }
