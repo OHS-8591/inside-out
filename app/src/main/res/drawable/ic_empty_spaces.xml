@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two overlapping cards: an app "inside" its own little space. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="148dp"
+    android:height="148dp"
+    android:viewportWidth="140"
+    android:viewportHeight="140">
+    <path
+        android:fillColor="@color/surface_variant"
+        android:pathData="M70,70m-62,0a62,62 0,1 1,124 0a62,62 0,1 1,-124 0" />
+    <path
+        android:fillColor="@color/surface"
+        android:strokeColor="@color/accent"
+        android:strokeWidth="4"
+        android:pathData="M46,28h28a12,12 0,0 1,12 12v42a12,12 0,0 1,-12 12h-28a12,12 0,0 1,-12 -12v-42a12,12 0,0 1,12 -12z" />
+    <path
+        android:fillColor="@color/accent"
+        android:pathData="M64,50h24a12,12 0,0 1,12 12v38a12,12 0,0 1,-12 12h-24a12,12 0,0 1,-12 -12v-38a12,12 0,0 1,12 -12z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M66,68H90M66,80H86M66,92H78" />
+    <path
+        android:fillColor="@color/accent"
+        android:fillAlpha="0.55"
+        android:pathData="M112,26L114.6,31.4L120,34L114.6,36.6L112,42L109.4,36.6L104,34L109.4,31.4Z" />
+    <path
+        android:fillColor="@color/accent"
+        android:fillAlpha="0.35"
+        android:pathData="M26,96m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" />
+    <path
+        android:fillColor="@color/accent"
+        android:fillAlpha="0.3"
+        android:pathData="M118,104m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+</vector>

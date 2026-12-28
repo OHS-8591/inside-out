@@ -11,7 +11,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.bundleOf
@@ -22,9 +21,8 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import cbfg.rvadapter.RVAdapter
-import com.afollestad.materialdialogs.MaterialDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import top.niunaijun.blackbox.BlackBoxCore
-import top.niunaijun.blackbox.core.env.SamsungHealthCompat
 import com.onebitmonochrome.blacksbbox.R
 import com.onebitmonochrome.blacksbbox.app.AppFreezeManager
 import com.onebitmonochrome.blacksbbox.app.AppManager
@@ -138,12 +136,21 @@ class AppsFragment : Fragment() {
                 RVAdapter<AppInfo>(requireContext(), AppsAdapter()).bind(viewBinding.recyclerView)
 
             viewBinding.recyclerView.adapter = mAdapter
-            
-            
-            val layoutManager = GridLayoutManager(requireContext(), 4)
+
+            try {
+                viewBinding.stateView.loadingResource = R.layout.view_state_loading
+                viewBinding.stateView.emptyResource = R.layout.base_empty
+            } catch (_: Exception) {
+            }
+
+            val spanCount = 4
+            val layoutManager = GridLayoutManager(requireContext(), spanCount)
             layoutManager.isItemPrefetchEnabled = true
             layoutManager.initialPrefetchItemCount = 8
             viewBinding.recyclerView.layoutManager = layoutManager
+            viewBinding.recyclerView.addItemDecoration(
+                    GridSpacingDecoration(spanCount, dp(4f).toInt())
+            )
             
             
             viewBinding.recyclerView.setItemViewCacheSize(20)
@@ -394,16 +401,6 @@ class AppsFragment : Fragment() {
                         if (!AppFreezeManager.isGlobalAutoFreezeEnabled()) {
                             it.menu.removeItem(R.id.app_freeze_options)
                         }
-
-                        val isSamsungHealth = data.packageName == "com.sec.android.app.shealth"
-                        if (!isSamsungHealth) {
-                            it.menu.removeItem(R.id.app_shealth_login_fallback)
-                        } else {
-                            val enabled = SamsungHealthCompat.isHostSamsungAccountFallbackEnabled(userID, data.packageName)
-                            it.menu.findItem(R.id.app_shealth_login_fallback)?.setTitle(
-                                    if (enabled) R.string.shealth_login_fallback_disable else R.string.shealth_login_fallback_enable
-                            )
-                        }
                         it.setOnMenuItemClickListener { item ->
                             try {
                                 when (item.itemId) {
@@ -434,10 +431,6 @@ class AppsFragment : Fragment() {
                                     R.id.app_freeze_options -> {
                                         showFreezeOptions(data)
                                     }
-
-                                    R.id.app_shealth_login_fallback -> {
-                                        toggleSamsungHealthLoginFallback(data)
-                                    }
                                 }
                                 return@setOnMenuItemClickListener true
                             } catch (e: Exception) {
@@ -457,11 +450,11 @@ class AppsFragment : Fragment() {
     }
 
     private fun showExportOptions(info: AppInfo) {
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.app_export_title, info.name))
             .setItems(arrayOf(getString(R.string.app_export_only), getString(R.string.app_export_with_data))) { _, choice ->
                 val withData = choice == 1
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.app_export)
                     .setMessage(if (withData) R.string.app_export_data_message else R.string.app_export_only_message)
                     .setPositiveButton(R.string.app_export_choose_location) { _, _ ->
@@ -502,7 +495,7 @@ class AppsFragment : Fragment() {
 
     fun showRestorePackagePicker() {
         try {
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.restore_from_package)
                 .setMessage(R.string.restore_package_warning)
                 .setPositiveButton(R.string.restore_choose_package) { _, _ ->
@@ -563,7 +556,7 @@ class AppsFragment : Fragment() {
                 }
                 requireContext().toast(message)
             } else {
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.restore_failed_title)
                     .setMessage(failure ?: getString(R.string.restore_unknown_error))
                     .setPositiveButton(R.string.done, null)
@@ -598,7 +591,7 @@ class AppsFragment : Fragment() {
             if (failure == null) {
                 requireContext().toast(getString(R.string.app_export_success))
             } else {
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.app_export_failed_title)
                     .setMessage(getString(R.string.app_export_failed_message, failure))
                     .setPositiveButton(android.R.string.ok, null)
@@ -607,29 +600,6 @@ class AppsFragment : Fragment() {
         }
     }
 
-    private fun toggleSamsungHealthLoginFallback(info: AppInfo) {
-        try {
-            val enabled = SamsungHealthCompat.isHostSamsungAccountFallbackEnabled(userID, info.packageName)
-            if (enabled) {
-                SamsungHealthCompat.setHostSamsungAccountFallbackEnabled(userID, info.packageName, false)
-                requireContext().toast(getString(R.string.shealth_login_fallback_disabled))
-                return
-            }
-
-            AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.shealth_login_fallback_dialog_title)
-                    .setMessage(R.string.shealth_login_fallback_dialog_message)
-                    .setPositiveButton(R.string.enable) { _, _ ->
-                        SamsungHealthCompat.setHostSamsungAccountFallbackEnabled(userID, info.packageName, true)
-                        requireContext().toast(getString(R.string.shealth_login_fallback_enabled))
-                    }
-                    .setNegativeButton(R.string.cancel, null)
-                    .show()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error toggling Samsung Health login fallback: ${e.message}")
-        }
-    }
-    
     private fun initData() {
         try {
             viewBinding.stateView.showLoading()
@@ -715,10 +685,10 @@ class AppsFragment : Fragment() {
 
     private fun unInstallApk(info: AppInfo) {
         try {
-            MaterialDialog(requireContext()).show {
-                title(R.string.uninstall_app)
-                message(text = getString(R.string.uninstall_app_hint, info.name))
-                positiveButton(R.string.done) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.uninstall_app)
+                .setMessage(getString(R.string.uninstall_app_hint, info.name))
+                .setPositiveButton(R.string.uninstall) { _, _ ->
                     try {
                         showLoading()
                         viewModel.unInstall(info.packageName, userID)
@@ -727,8 +697,8 @@ class AppsFragment : Fragment() {
                         hideLoading()
                     }
                 }
-                negativeButton(R.string.cancel)
-            }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         } catch (e: Exception) {
             Log.e(TAG, "Error showing uninstall dialog: ${e.message}")
         }
@@ -737,19 +707,19 @@ class AppsFragment : Fragment() {
     
     private fun stopApk(info: AppInfo) {
         try {
-            MaterialDialog(requireContext()).show {
-                title(R.string.app_stop)
-                message(text = getString(R.string.app_stop_hint,info.name))
-                positiveButton(R.string.done) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.app_stop)
+                .setMessage(getString(R.string.app_stop_hint, info.name))
+                .setPositiveButton(R.string.stop) { _, _ ->
                     try {
                         BlackBoxCore.get().stopPackage(info.packageName, userID)
-                        toast(getString(R.string.is_stop,info.name))
+                        toast(getString(R.string.is_stop, info.name))
                     } catch (e: Exception) {
                         Log.e(TAG, "Error stopping app: ${e.message}")
                     }
                 }
-                negativeButton(R.string.cancel)
-            }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         } catch (e: Exception) {
             Log.e(TAG, "Error showing stop dialog: ${e.message}")
         }
@@ -758,10 +728,10 @@ class AppsFragment : Fragment() {
     
     private fun clearApk(info: AppInfo) {
         try {
-            MaterialDialog(requireContext()).show {
-                title(R.string.app_clear)
-                message(text = getString(R.string.app_clear_hint,info.name))
-                positiveButton(R.string.done) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.app_clear)
+                .setMessage(getString(R.string.app_clear_hint, info.name))
+                .setPositiveButton(R.string.clear) { _, _ ->
                     try {
                         showLoading()
                         viewModel.clearApkData(info.packageName, userID)
@@ -770,8 +740,8 @@ class AppsFragment : Fragment() {
                         hideLoading()
                     }
                 }
-                negativeButton(R.string.cancel)
-            }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         } catch (e: Exception) {
             Log.e(TAG, "Error showing clear dialog: ${e.message}")
         }
@@ -779,10 +749,10 @@ class AppsFragment : Fragment() {
 
     private fun showFreezeOptions(info: AppInfo) {
         try {
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.app_freeze_options)
                     .setMessage(getString(R.string.app_freeze_options_hint, info.name))
-                    .setPositiveButton("Yes") { _, _ ->
+                    .setPositiveButton(R.string.yes) { _, _ ->
                         AppFreezeManager.setExcludedFromAutoFreeze(
                                 info.packageName,
                                 userID,
@@ -794,7 +764,7 @@ class AppsFragment : Fragment() {
                                 )
                         )
                     }
-                    .setNegativeButton("No") { _, _ ->
+                    .setNegativeButton(R.string.no) { _, _ ->
                         AppFreezeManager.setExcludedFromAutoFreeze(
                                 info.packageName,
                                 userID,
@@ -856,4 +826,7 @@ class AppsFragment : Fragment() {
             Log.e(TAG, "Error hiding loading: ${e.message}")
         }
     }
+
+    private fun dp(value: Float): Float = value * resources.displayMetrics.density
+
 }

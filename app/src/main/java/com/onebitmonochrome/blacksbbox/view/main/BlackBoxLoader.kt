@@ -12,7 +12,6 @@ import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import com.onebitmonochrome.blacksbbox.app.App
 import com.onebitmonochrome.blacksbbox.app.AppFreezeButtonManager
 import com.onebitmonochrome.blacksbbox.app.AppFreezeManager
-import com.onebitmonochrome.blacksbbox.app.rocker.RockerManager
 import com.onebitmonochrome.blacksbbox.biz.cache.AppSharedPreferenceDelegate
 
 
@@ -174,7 +173,6 @@ class BlackBoxLoader {
                                                 TAG,
                                                 "afterApplicationOnCreate: pkg $packageName, processName $processName"
                                         )
-                                        RockerManager.init(application, userId)
                                     } catch (e: Exception) {
                                         Log.e(
                                                 TAG,

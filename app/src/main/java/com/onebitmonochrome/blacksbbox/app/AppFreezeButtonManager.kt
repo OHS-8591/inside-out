@@ -15,6 +15,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatImageButton
+import androidx.core.content.ContextCompat
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.app.BActivityThread
 import com.onebitmonochrome.blacksbbox.R
@@ -75,7 +76,7 @@ object AppFreezeButtonManager {
                     background =
                             GradientDrawable().apply {
                                 shape = GradientDrawable.OVAL
-                                setColor(Color.parseColor("#C71F3B"))
+                                setColor(ContextCompat.getColor(hostContext, R.color.freeze_button))
                                 setStroke(dp(activity, 1), Color.parseColor("#66FFFFFF"))
                             }
                     contentDescription =

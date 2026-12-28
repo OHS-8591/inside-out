@@ -451,7 +451,7 @@ class AppsRepository {
                                             .getPackageArchiveInfo(file.absolutePath, 0)
                             if (packageInfo != null && packageInfo.packageName == hostPackageName) {
                                 resultLiveData.postValue(
-                                        "Cannot install BlackBox app from within BlackBox. This would create infinite recursion and is not allowed for security reasons."
+                                        "Inside Out can't be installed inside itself — that would create an endless loop."
                                 )
                                 return
                             }

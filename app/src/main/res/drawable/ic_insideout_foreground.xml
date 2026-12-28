@@ -1,17 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Inside Out mark: an outlined "outside" card with a filled "inside" card overlapping it -->
+<!-- Inside Out mark: an outlined "outside" card with a filled "inside" card overlapping it.
+     Scaled to sit comfortably inside the adaptive-icon safe zone (center 66dp of 108dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5.5"
-        android:strokeLineJoin="round"
-        android:pathData="M38,22 h30 a11,11 0 0 1 11,11 v30 a11,11 0 0 1 -11,11 h-30 a11,11 0 0 1 -11,-11 v-30 a11,11 0 0 1 11,-11 z" />
-    <path
-        android:fillColor="#A79BFF"
-        android:pathData="M51,44 h25 a9,9 0 0 1 9,9 v25 a9,9 0 0 1 -9,9 h-25 a9,9 0 0 1 -9,-9 v-25 a9,9 0 0 1 9,-9 z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.84"
+        android:scaleY="0.84">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="5.5"
+            android:strokeLineJoin="round"
+            android:pathData="M38,22 h30 a11,11 0 0 1 11,11 v30 a11,11 0 0 1 -11,11 h-30 a11,11 0 0 1 -11,-11 v-30 a11,11 0 0 1 11,-11 z" />
+        <path
+            android:fillColor="#A79BFF"
+            android:pathData="M51,44 h25 a9,9 0 0 1 9,9 v25 a9,9 0 0 1 -9,9 h-25 a9,9 0 0 1 -9,-9 v-25 a9,9 0 0 1 9,-9 z" />
+    </group>
 </vector>

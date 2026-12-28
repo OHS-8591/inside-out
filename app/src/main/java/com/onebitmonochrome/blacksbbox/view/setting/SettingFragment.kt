@@ -2,25 +2,24 @@ package com.onebitmonochrome.blacksbbox.view.setting
 
 import android.content.Intent
 import android.net.Uri
-import android.net.VpnService
-import android.os.Bundle
 import android.os.Build
-import androidx.core.content.FileProvider
+import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.preference.PreferenceManager
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceManager
 import androidx.preference.SwitchPreferenceCompat
-import top.niunaijun.blackbox.BlackBoxCore
 import com.onebitmonochrome.blacksbbox.R
+import com.onebitmonochrome.blacksbbox.app.App
 import com.onebitmonochrome.blacksbbox.app.AppFreezeManager
 import com.onebitmonochrome.blacksbbox.app.AppManager
-import com.onebitmonochrome.blacksbbox.network.adblock.AdBlockDnsVpnService
-import com.onebitmonochrome.blacksbbox.network.adblock.AdBlockPreferences
 import com.onebitmonochrome.blacksbbox.util.toast
 import com.onebitmonochrome.blacksbbox.view.gms.GmsManagerActivity
+import top.niunaijun.blackbox.BlackBoxCore
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
@@ -30,164 +29,94 @@ import java.util.Locale
 
 class SettingFragment : PreferenceFragmentCompat() {
 
-    private val vpnPermissionResult =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                val vpnPref =
-                        findPreference<SwitchPreferenceCompat>("use_vpn_network")
-                                ?: return@registerForActivityResult
-                if (result.resultCode == android.app.Activity.RESULT_OK) {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(true)
-                    vpnPref.isChecked = true
-                    toast(R.string.restart_module)
-                } else {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                    vpnPref.isChecked = false
-                    toast("VPN permission denied")
-                }
-            }
-
-    private val adBlockVpnPermissionResult =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                val adBlockPref =
-                        findPreference<SwitchPreferenceCompat>(AdBlockPreferences.KEY_ENABLED)
-                                ?: return@registerForActivityResult
-                if (result.resultCode == android.app.Activity.RESULT_OK) {
-                    AdBlockPreferences.setEnabled(requireContext(), true)
-                    adBlockPref.isChecked = true
-                    AdBlockPreferences.start(requireContext())
-                } else {
-                    AdBlockPreferences.setEnabled(requireContext(), false)
-                    adBlockPref.isChecked = false
-                    toast(R.string.ad_block_dns_permission_denied)
-                }
-            }
-
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.setting, rootKey)
 
+        initTheme()
         initGms()
-
-        initDarkMode()
-        initAdBlockDns()
-
+        initVirtualizationSwitches()
         initHostSigningFallback()
         initInstantFreezeButton()
-
-        if (Build.VERSION.SDK_INT >= 34) {
-            val vpnPref = findPreference<SwitchPreferenceCompat>("use_vpn_network")
-            if (vpnPref != null) {
-                try {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                } catch (_: Exception) {
-                }
-                vpnPref.isChecked = false
-                vpnPref.isEnabled = false
-                vpnPref.summary = getString(R.string.vpn_not_supported_android14)
-            }
-        }
-
-        invalidHideState {
-            val rootHidePreference: Preference = (findPreference("root_hide")!!)
-            val hideRoot = AppManager.mBlackBoxLoader.hideRoot()
-            rootHidePreference.setDefaultValue(hideRoot)
-            rootHidePreference
-        }
-
-        invalidHideState {
-            val daemonPreference: Preference = (findPreference("daemon_enable")!!)
-            val mDaemonEnable = AppManager.mBlackBoxLoader.daemonEnable()
-            daemonPreference.setDefaultValue(mDaemonEnable)
-            daemonPreference
-        }
-
-        invalidHideState {
-            val vpnPreference: Preference = (findPreference("use_vpn_network")!!)
-            val mUseVpnNetwork = AppManager.mBlackBoxLoader.useVpnNetwork()
-            vpnPreference.setDefaultValue(mUseVpnNetwork)
-            vpnPreference
-        }
-
-        invalidHideState {
-            val disableFlagSecurePreference: Preference = (findPreference("disable_flag_secure")!!)
-            val mDisableFlagSecure = AppManager.mBlackBoxLoader.disableFlagSecure()
-            disableFlagSecurePreference.setDefaultValue(mDisableFlagSecure)
-            disableFlagSecurePreference
-        }
-
         initSendLogs()
         initAboutLinks()
     }
 
-    private fun initAdBlockDns() {
-        val context = requireContext()
-        val preference = findPreference<SwitchPreferenceCompat>(AdBlockPreferences.KEY_ENABLED) ?: return
-        preference.isChecked = AdBlockPreferences.isEnabled(context)
+    // ---------------------------------------------------------------------------------------------
+    // Appearance
+    // ---------------------------------------------------------------------------------------------
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            AdBlockPreferences.setEnabled(context, false)
-            AdBlockPreferences.stop(context)
-            preference.isChecked = false
-            preference.isEnabled = false
-            preference.summary = getString(R.string.ad_block_dns_android_version_required)
-            return
+    private fun initTheme() {
+        val pref = findPreference<ListPreference>("theme_mode") ?: return
+        val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val current =
+                sp.getString(App.PREF_THEME_MODE, null)
+                        ?: if (sp.getBoolean("dark_mode", false)) App.THEME_DARK
+                        else App.THEME_SYSTEM
+        pref.value = current
+        pref.summary = pref.entry ?: getString(R.string.theme_system)
+        pref.setOnPreferenceChangeListener { preference, newValue ->
+            val mode = newValue?.toString() ?: App.THEME_SYSTEM
+            AppCompatDelegate.setDefaultNightMode(
+                    when (mode) {
+                        App.THEME_LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                        App.THEME_DARK -> AppCompatDelegate.MODE_NIGHT_YES
+                        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                    }
+            )
+            (preference as ListPreference).let {
+                it.value = mode
+                it.summary = it.entry ?: mode
+            }
+            activity?.recreate()
+            true
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Virtualization
+    // ---------------------------------------------------------------------------------------------
+
+    private fun initGms() {
+        val gmsManagerPreference = findPreference<Preference>("gms_manager") ?: return
+        if (BlackBoxCore.get().isSupportGms) {
+            gmsManagerPreference.setOnPreferenceClickListener {
+                GmsManagerActivity.start(requireContext())
+                true
+            }
+        } else {
+            gmsManagerPreference.summary = getString(R.string.no_gms)
+            gmsManagerPreference.isEnabled = false
+        }
+    }
+
+    private fun initVirtualizationSwitches() {
+        val rootHide = findPreference<SwitchPreferenceCompat>("root_hide") ?: return
+        rootHide.isChecked = AppManager.mBlackBoxLoader.hideRoot()
+        rootHide.setOnPreferenceChangeListener { _, newValue ->
+            AppManager.mBlackBoxLoader.invalidHideRoot(newValue == true)
+            toast(R.string.restart_module)
+            true
         }
 
-        if (preference.isChecked && !AdBlockDnsVpnService.isActive()) {
-            when {
-                AppManager.mBlackBoxLoader.useVpnNetwork() -> {
-                    AdBlockPreferences.setEnabled(context, false)
-                    preference.isChecked = false
-                    toast(R.string.ad_block_dns_legacy_vpn_conflict)
-                }
-                AdBlockPreferences.hasActiveVpn(context) -> {
-                    AdBlockPreferences.setEnabled(context, false)
-                    preference.isChecked = false
-                    toast(R.string.ad_block_dns_vpn_conflict)
-                }
-                VpnService.prepare(context) != null -> {
-                    AdBlockPreferences.setEnabled(context, false)
-                    preference.isChecked = false
-                }
-                else -> AdBlockPreferences.start(context)
-            }
+        val daemon = findPreference<SwitchPreferenceCompat>("daemon_enable")
+        daemon?.isChecked = AppManager.mBlackBoxLoader.daemonEnable()
+        daemon?.setOnPreferenceChangeListener { _, newValue ->
+            AppManager.mBlackBoxLoader.invalidDaemonEnable(newValue == true)
+            toast(R.string.restart_module)
+            true
         }
 
-        preference.setOnPreferenceChangeListener { _, newValue ->
-            if (newValue != true) {
-                AdBlockPreferences.setEnabled(context, false)
-                AdBlockPreferences.stop(context)
-                return@setOnPreferenceChangeListener true
-            }
-
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                toast(R.string.ad_block_dns_android_version_required)
-                return@setOnPreferenceChangeListener false
-            }
-            if (AppManager.mBlackBoxLoader.useVpnNetwork()) {
-                toast(R.string.ad_block_dns_legacy_vpn_conflict)
-                return@setOnPreferenceChangeListener false
-            }
-            if (AdBlockPreferences.hasActiveVpn(context)) {
-                toast(R.string.ad_block_dns_vpn_conflict)
-                return@setOnPreferenceChangeListener false
-            }
-
-            val permissionIntent = VpnService.prepare(context)
-            if (permissionIntent != null) {
-                adBlockVpnPermissionResult.launch(permissionIntent)
-                return@setOnPreferenceChangeListener false
-            }
-
-            AdBlockPreferences.setEnabled(context, true)
-            AdBlockPreferences.start(context)
+        val flagSecure = findPreference<SwitchPreferenceCompat>("disable_flag_secure")
+        flagSecure?.isChecked = AppManager.mBlackBoxLoader.disableFlagSecure()
+        flagSecure?.setOnPreferenceChangeListener { _, newValue ->
+            AppManager.mBlackBoxLoader.invalidDisableFlagSecure(newValue == true)
+            toast(R.string.restart_module)
             true
         }
     }
 
     private fun initHostSigningFallback() {
         val pref = findPreference<SwitchPreferenceCompat>("host_signing_fallback") ?: return
-
-        // Ensure UI reflects persisted value.
         try {
             val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
             pref.isChecked = sp.getBoolean(pref.key, false)
@@ -199,36 +128,32 @@ class SettingFragment : PreferenceFragmentCompat() {
             if (programmaticChange) {
                 return@setOnPreferenceChangeListener true
             }
-
             val enable = (newValue == true)
             if (!enable) {
                 toast(R.string.restart_module)
                 return@setOnPreferenceChangeListener true
             }
-
             AlertDialog.Builder(requireContext())
-                .setTitle(R.string.host_signing_fallback_dialog_title)
-                .setMessage(R.string.host_signing_fallback_dialog_message)
-                .setPositiveButton(R.string.enable) { _, _ ->
-                    programmaticChange = true
-                    try {
-                        pref.isChecked = true
-                    } finally {
-                        programmaticChange = false
+                    .setTitle(R.string.host_signing_fallback_dialog_title)
+                    .setMessage(R.string.host_signing_fallback_dialog_message)
+                    .setPositiveButton(R.string.enable) { _, _ ->
+                        programmaticChange = true
+                        try {
+                            pref.isChecked = true
+                        } finally {
+                            programmaticChange = false
+                        }
+                        toast(R.string.restart_module)
                     }
-                    toast(R.string.restart_module)
-                }
-                .setNegativeButton(R.string.cancel) { _, _ ->
-                    programmaticChange = true
-                    try {
-                        pref.isChecked = false
-                    } finally {
-                        programmaticChange = false
+                    .setNegativeButton(R.string.cancel) { _, _ ->
+                        programmaticChange = true
+                        try {
+                            pref.isChecked = false
+                        } finally {
+                            programmaticChange = false
+                        }
                     }
-                }
-                .show()
-
-            // Cancel immediate enabling; we'll apply it if the user confirms.
+                    .show()
             false
         }
     }
@@ -242,13 +167,11 @@ class SettingFragment : PreferenceFragmentCompat() {
             if (programmaticChange) {
                 return@setOnPreferenceChangeListener true
             }
-
             val enable = (newValue == true)
             if (!enable) {
                 AppFreezeManager.setInstantFreezeButtonEnabled(false)
                 return@setOnPreferenceChangeListener true
             }
-
             AlertDialog.Builder(requireContext())
                     .setTitle(R.string.freeze_app_instantly_dialog_title)
                     .setMessage(R.string.freeze_app_instantly_dialog_message)
@@ -270,95 +193,14 @@ class SettingFragment : PreferenceFragmentCompat() {
                         }
                     }
                     .show()
-
             false
         }
     }
 
-    private fun initDarkMode() {
-        val darkModePref = findPreference<SwitchPreferenceCompat>("dark_mode") ?: return
+    // ---------------------------------------------------------------------------------------------
+    // Diagnostics
+    // ---------------------------------------------------------------------------------------------
 
-        // Ensure UI reflects persisted preference (in case delegate was changed elsewhere).
-        try {
-            val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
-            darkModePref.isChecked = sp.getBoolean("dark_mode", false)
-        } catch (_: Exception) {
-        }
-
-        darkModePref.setOnPreferenceChangeListener { _, newValue ->
-            val enabled = (newValue == true)
-            AppCompatDelegate.setDefaultNightMode(
-                if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-            )
-            // Apply immediately.
-            activity?.recreate()
-            true
-        }
-    }
-
-    private fun initGms() {
-        val gmsManagerPreference: Preference = (findPreference("gms_manager")!!)
-
-        if (BlackBoxCore.get().isSupportGms) {
-
-            gmsManagerPreference.setOnPreferenceClickListener {
-                GmsManagerActivity.start(requireContext())
-                true
-            }
-        } else {
-            gmsManagerPreference.summary = getString(R.string.no_gms)
-            gmsManagerPreference.isEnabled = false
-        }
-    }
-
-    private fun invalidHideState(block: () -> Preference) {
-        val pref = block()
-        pref.setOnPreferenceChangeListener { preference, newValue ->
-            val tmpHide = (newValue == true)
-            when (preference.key) {
-                "root_hide" -> {
-
-                    AppManager.mBlackBoxLoader.invalidHideRoot(tmpHide)
-                }
-                "daemon_enable" -> {
-                    AppManager.mBlackBoxLoader.invalidDaemonEnable(tmpHide)
-                }
-                "use_vpn_network" -> {
-                    if (Build.VERSION.SDK_INT >= 34) {
-                        try {
-                            AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                        } catch (_: Exception) {
-                        }
-                        toast(R.string.vpn_not_supported_android14)
-                        return@setOnPreferenceChangeListener false
-                    }
-
-                    val enableVpn = tmpHide
-                    if (!enableVpn) {
-                        AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                        toast(R.string.restart_module)
-                        return@setOnPreferenceChangeListener true
-                    }
-
-                    val vpnIntent = VpnService.prepare(requireContext())
-                    if (vpnIntent == null) {
-                        AppManager.mBlackBoxLoader.invalidUseVpnNetwork(true)
-                        toast(R.string.restart_module)
-                        return@setOnPreferenceChangeListener true
-                    }
-
-                    vpnPermissionResult.launch(vpnIntent)
-                    return@setOnPreferenceChangeListener false
-                }
-                "disable_flag_secure" -> {
-                    AppManager.mBlackBoxLoader.invalidDisableFlagSecure(tmpHide)
-                }
-            }
-
-            toast(R.string.restart_module)
-            return@setOnPreferenceChangeListener true
-        }
-    }
     private fun initSendLogs() {
         val sendLogsPreference: Preference? = findPreference("send_logs")
         sendLogsPreference?.setOnPreferenceClickListener {
@@ -382,26 +224,44 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
     }
 
-    private fun initAboutLinks() {
-        val linkMap = mapOf(
-            "about_owner" to "https://github.com/Black00Z",
-            "about_newblackbox" to "https://github.com/ALEX5402/NewBlackbox",
-            "about_virtualapp" to "https://github.com/asLody/VirtualApp",
-            "about_virtualapk" to "https://github.com/didi/VirtualAPK",
-            "about_dobby" to "https://github.com/jmpews/Dobby",
-            "about_xdl" to "https://github.com/hexhacking/xDL",
-            "about_blackreflection" to "https://github.com/CodingGay/BlackReflection",
-            "about_freereflection" to "https://github.com/tiann/FreeReflection"
-        )
+    // ---------------------------------------------------------------------------------------------
+    // About
+    // ---------------------------------------------------------------------------------------------
 
+    private fun initAboutLinks() {
+        findPreference<Preference>("about_insideout")?.let { pref ->
+            pref.summary = getString(R.string.about_insideout_summary, versionName())
+            pref.isSelectable = false
+        }
+
+        val linkMap =
+                mapOf(
+                        "about_owner" to "https://github.com/Black00Z/Blacks-BlackBox",
+                        "about_newblackbox" to "https://github.com/ALEX5402/NewBlackbox",
+                        "about_virtualapp" to "https://github.com/asLody/VirtualApp",
+                        "about_virtualapk" to "https://github.com/didi/VirtualAPK",
+                        "about_dobby" to "https://github.com/jmpews/Dobby",
+                        "about_xdl" to "https://github.com/hexhacking/xDL",
+                        "about_blackreflection" to "https://github.com/CodingGay/BlackReflection",
+                        "about_freereflection" to "https://github.com/tiann/FreeReflection"
+                )
         for ((key, url) in linkMap) {
             findPreference<Preference>(key)?.setOnPreferenceClickListener {
                 openLink(url)
                 true
             }
         }
-
         findPreference<Preference>("about_ai_note")?.isSelectable = false
+    }
+
+    private fun versionName(): String {
+        return try {
+            val context = requireContext()
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                    ?: "0.1.0"
+        } catch (_: Exception) {
+            "0.1.0"
+        }
     }
 
     private fun openLink(url: String) {
@@ -418,12 +278,12 @@ class SettingFragment : PreferenceFragmentCompat() {
         if (!outDir.exists()) {
             outDir.mkdirs()
         }
-
-        val fileName = "blackbox_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
+        val fileName =
+                "insideout_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
         val outFile = File(outDir, fileName)
         FileOutputStream(outFile).use { fos ->
             val header = buildString {
-                append("Caption: Manual Log Share from Settings\n\n")
+                append("Caption: Manual Log Share from Inside Out Settings\n\n")
                 append(getDeviceInfoString())
                 append("\n\n--- LOGCAT ---\n")
             }
@@ -446,11 +306,10 @@ class SettingFragment : PreferenceFragmentCompat() {
         val context = requireContext()
         val authority = context.packageName + ".fileprovider"
         val uri = FileProvider.getUriForFile(context, authority, file)
-
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Blacks BlackBox debug logs")
+            putExtra(Intent.EXTRA_SUBJECT, "Inside Out debug logs")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(sendIntent, getString(R.string.share_logs_chooser_title)))

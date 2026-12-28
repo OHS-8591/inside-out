@@ -1,16 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#1B1840</color>
-    <color name="primary_dark">#0F0D26</color>
-    <color name="primary_light">#2C2766</color>
-    <color name="accent">#FFFFFF</color>
-    <color name="primary_text">#E4E2F5</color>
-    <color name="secondary_text">#9C99C2</color>
+    <!-- Brand -->
+    <color name="primary">#1B1740</color>
+    <color name="primary_dark">#0E0B26</color>
+    <color name="primary_light">#2B2566</color>
+    <color name="accent">#A79BFF</color>
+    <color name="on_accent">#1C1552</color>
+    <color name="accent_container">#2E2868</color>
+    <color name="on_accent_container">#E4E0FF</color>
+    <color name="fab_tint">#6C5CE7</color>
+
+    <!-- Header gradient -->
+    <color name="header_start">#2F279E</color>
+    <color name="header_mid">#3F2ABF</color>
+    <color name="header_end">#5B21B6</color>
+
+    <!-- Neutrals -->
     <color name="white">#FFFFFFFF</color>
-    <color name="background">#0B0A1A</color>
-    <color name="surface">#14122B</color>
-    <color name="surface_variant">#262247</color>
-    <color name="on_surface">#E4E2F5</color>
-    <color name="fab_tint">#8B7CF8</color>
+    <color name="white_70">#B3FFFFFF</color>
+    <color name="primary_text">#E9E6F7</color>
+    <color name="secondary_text">#A7A3C2</color>
+    <color name="background">#0E0C1C</color>
+    <color name="surface">#17152B</color>
+    <color name="surface_variant">#262342</color>
+    <color name="icon_tile">#221F3A</color>
+    <color name="on_surface">#E9E6F7</color>
+    <color name="outline">#918EA8</color>
+    <color name="error">#FFB4AB</color>
+    <color name="on_error">#690005</color>
+    <color name="freeze_button">#E03131</color>
     <color name="ic_launcher_adaptive_bg">#1E1A4D</color>
 </resources>

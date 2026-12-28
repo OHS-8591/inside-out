@@ -5,36 +5,38 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
-import android.net.VpnService
 import android.os.Bundle
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
+import android.graphics.Typeface
+import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.LinearInterpolator
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.viewpager2.widget.ViewPager2
-import com.afollestad.materialdialogs.MaterialDialog
-import com.afollestad.materialdialogs.input.input
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import top.niunaijun.blackbox.BlackBoxCore
 import com.onebitmonochrome.blacksbbox.R
 import com.onebitmonochrome.blacksbbox.app.AppFreezeManager
 import com.onebitmonochrome.blacksbbox.app.AppManager
 import com.onebitmonochrome.blacksbbox.databinding.ActivityMainBinding
 import com.onebitmonochrome.blacksbbox.util.inflate
+import com.onebitmonochrome.blacksbbox.util.showTextInputDialog
 import com.onebitmonochrome.blacksbbox.util.toast
 import com.onebitmonochrome.blacksbbox.view.apps.AppsFragment
 import com.onebitmonochrome.blacksbbox.view.base.LoadingActivity
-import com.onebitmonochrome.blacksbbox.view.fake.FakeManagerActivity
 import com.onebitmonochrome.blacksbbox.view.gallery.BlackBoxGalleryActivity
 import com.onebitmonochrome.blacksbbox.view.list.ListActivity
-import com.onebitmonochrome.blacksbbox.view.spoof.DeviceSpoofingActivity
 import com.onebitmonochrome.blacksbbox.view.setting.SettingActivity
+import com.onebitmonochrome.blacksbbox.view.spoof.DeviceSpoofingActivity
 
 class MainActivity : LoadingActivity() {
 
@@ -65,7 +67,6 @@ class MainActivity : LoadingActivity() {
         private const val STATE_CURRENT_USER_ID = "currentUserId"
         private const val STATE_PENDING_ADD_APP_USER_ID = "pendingAddAppUserId"
         private const val STORAGE_PERMISSION_REQUEST_CODE = 1001
-        private const val VPN_PERMISSION_REQUEST_CODE = 1002
         private const val FREEZE_DRAG_HOLD_MS = 900L
         private const val FLOAT_BUTTON_ANIMATION_MS = 200L
         private const val FREEZE_POSITION_MARGIN_DP = 8f
@@ -81,12 +82,14 @@ class MainActivity : LoadingActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         try {
             super.onCreate(savedInstanceState)
-            val restoredUserId = savedInstanceState
-                    ?.takeIf { it.containsKey(STATE_CURRENT_USER_ID) }
-                    ?.getInt(STATE_CURRENT_USER_ID)
-            pendingAddAppUserId = savedInstanceState
-                    ?.takeIf { it.containsKey(STATE_PENDING_ADD_APP_USER_ID) }
-                    ?.getInt(STATE_PENDING_ADD_APP_USER_ID)
+            val restoredUserId =
+                    savedInstanceState
+                            ?.takeIf { it.containsKey(STATE_CURRENT_USER_ID) }
+                            ?.getInt(STATE_CURRENT_USER_ID)
+            pendingAddAppUserId =
+                    savedInstanceState
+                            ?.takeIf { it.containsKey(STATE_PENDING_ADD_APP_USER_ID) }
+                            ?.getInt(STATE_PENDING_ADD_APP_USER_ID)
 
             try {
                 BlackBoxCore.get().onBeforeMainActivityOnCreate(this)
@@ -96,15 +99,11 @@ class MainActivity : LoadingActivity() {
 
             setContentView(viewBinding.root)
             initToolbar(viewBinding.toolbarLayout.toolbar, R.string.app_name)
+            viewBinding.toolbarLayout.toolbar.background = null
+            viewBinding.toolbarLayout.toolbar.subtitle = getString(R.string.toolbar_tagline)
             initViewPager(restoredUserId)
             initFreezeFab()
-            initToolbarSubTitle()
-
-            
             checkStoragePermission()
-
-            
-            checkVpnPermission()
 
             try {
                 BlackBoxCore.get().onAfterMainActivityOnCreate(this)
@@ -113,7 +112,6 @@ class MainActivity : LoadingActivity() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Critical error in onCreate: ${e.message}")
-            
             showErrorDialog("Failed to initialize app: ${e.message}")
         }
     }
@@ -133,13 +131,14 @@ class MainActivity : LoadingActivity() {
             val restoredUserId = savedInstanceState.getInt(STATE_CURRENT_USER_ID)
             viewBinding.viewPager.post {
                 if (!isFinishing && !isDestroyed) {
-                    val restoredPage = fragmentList.indexOfFirst { page ->
-                        page.arguments?.getInt("userID", page.userID) == restoredUserId
-                    }
+                    val restoredPage =
+                            fragmentList.indexOfFirst { page ->
+                                page.arguments?.getInt("userID", page.userID) == restoredUserId
+                            }
                     if (restoredPage >= 0) {
                         currentUser = restoredUserId
                         viewBinding.viewPager.setCurrentItem(restoredPage, false)
-                        updateUserRemark(currentUser)
+                        updateSpaceTabsSelection(restoredPage)
                     }
                 }
             }
@@ -155,29 +154,27 @@ class MainActivity : LoadingActivity() {
         }
     }
 
+    // ---------------------------------------------------------------------------------------------
+    // Storage permission
+    // ---------------------------------------------------------------------------------------------
+
     private fun checkStoragePermission() {
         try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                
                 if (!android.os.Environment.isExternalStorageManager()) {
                     Log.w(TAG, "MANAGE_EXTERNAL_STORAGE permission not granted")
                     showStoragePermissionDialog()
                 }
             } else {
-                
-                if (androidx.core.content.ContextCompat.checkSelfPermission(
+                if (ContextCompat.checkSelfPermission(
                                 this,
                                 android.Manifest.permission.WRITE_EXTERNAL_STORAGE
                         ) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                                androidx.core.content.ContextCompat.checkSelfPermission(
+                                ContextCompat.checkSelfPermission(
                                         this,
                                         android.Manifest.permission.READ_EXTERNAL_STORAGE
                                 ) != android.content.pm.PackageManager.PERMISSION_GRANTED
                 ) {
-                    Log.w(
-                            TAG,
-                            "Storage permissions not granted on Android ${android.os.Build.VERSION.SDK_INT}"
-                    )
                     requestLegacyStoragePermission()
                 }
             }
@@ -222,16 +219,15 @@ class MainActivity : LoadingActivity() {
 
     private fun showStoragePermissionDialog() {
         try {
-            MaterialDialog(this).show {
-                title(text = "Storage Permission Required")
-                message(
-                        text =
-                                "This app needs 'All Files Access' permission to properly run sandboxed apps. Without this permission, some apps may not work correctly.\n\nPlease grant permission in the next screen."
-                )
-                positiveButton(text = "Grant Permission") { openAllFilesAccessSettings() }
-                negativeButton(text = "Later") { Log.w(TAG, "User postponed storage permission") }
-                cancelable(false)
-            }
+            MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.storage_permission_title)
+                    .setMessage(R.string.storage_permission_message)
+                    .setPositiveButton(R.string.storage_permission_grant) { _, _ ->
+                        openAllFilesAccessSettings()
+                    }
+                    .setNegativeButton(R.string.storage_permission_later, null)
+                    .setCancelable(false)
+                    .show()
         } catch (e: Exception) {
             Log.e(TAG, "Error showing storage permission dialog: ${e.message}")
         }
@@ -250,7 +246,6 @@ class MainActivity : LoadingActivity() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error opening storage settings: ${e.message}")
-            
             try {
                 val intent =
                         Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
@@ -276,110 +271,121 @@ class MainActivity : LoadingActivity() {
                 }
             }
 
-    
-    private fun checkVpnPermission() {
-        try {
-            val vpnEnabled = try {
-                AppManager.mBlackBoxLoader.useVpnNetwork()
-            } catch (e: Exception) {
-                Log.e(TAG, "Error reading VPN setting: ${e.message}")
-                false
-            }
-
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                if (vpnEnabled) {
-                    Log.w(TAG, "VPN setting enabled on SDK>=34; forcing disable (unsupported)")
-                    try {
-                        AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error disabling VPN setting: ${e.message}")
-                    }
-                }
-                return
-            }
-
-            if (!vpnEnabled) {
-                Log.d(TAG, "VPN setting disabled; skipping VPN permission")
-                return
-            }
-
-            val vpnIntent = VpnService.prepare(this)
-            if (vpnIntent != null) {
-                // Per UX requirement: only prompt for VPN permission when user explicitly
-                // enables the toggle in Settings. If permission is missing at startup,
-                // disable the toggle and let the user re-enable it to trigger the prompt.
-                Log.w(TAG, "VPN setting enabled but permission missing; disabling setting")
-                try {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error disabling VPN setting: ${e.message}")
-                }
-            } else {
-                
-                Log.d(TAG, "VPN permission already granted")
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error checking VPN permission: ${e.message}")
-        }
-    }
-
-    private val vpnPermissionResult =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                try {
-                    if (result.resultCode == RESULT_OK) {
-                        Log.d(TAG, "VPN permission granted!")
-                        
-                    } else {
-                        Log.w(TAG, "VPN permission denied by user")
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error handling VPN permission result: ${e.message}")
-                }
-            }
-
     private fun showErrorDialog(message: String) {
         try {
-            MaterialDialog(this).show {
-                title(text = "Error")
-                message(text = message)
-                positiveButton(text = "OK") { finish() }
-            }
+            MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.error)
+                    .setMessage(message)
+                    .setPositiveButton(R.string.done) { _, _ -> finish() }
+                    .setOnCancelListener { finish() }
+                    .show()
         } catch (e: Exception) {
             Log.e(TAG, "Error showing error dialog: ${e.message}")
             finish()
         }
     }
 
-    private fun initToolbarSubTitle() {
+    // ---------------------------------------------------------------------------------------------
+    // Spaces (virtual users) + tab strip
+    // ---------------------------------------------------------------------------------------------
+
+    private fun spaceName(userId: Int, pageIndex: Int, isNewSpace: Boolean): String {
+        if (isNewSpace) return getString(R.string.space_new_label)
+        val remark = AppManager.mRemarkSharedPreferences.getString("Remark$userId", null)
+        return if (!remark.isNullOrBlank()) remark
+        else getString(R.string.space_default_name, pageIndex + 1)
+    }
+
+    private fun isNewSpacePage(pageIndex: Int): Boolean {
+        val userCount = BlackBoxCore.get().users.size
+        return pageIndex >= userCount && pageIndex == fragmentList.lastIndex
+    }
+
+    private fun rebuildSpaceTabs(selectedPage: Int = viewBinding.viewPager.currentItem) {
         try {
-            updateUserRemark(currentUser)
-            
-            viewBinding.toolbarLayout.toolbar.getChildAt(1)?.setOnClickListener {
-                try {
-                    MaterialDialog(this).show {
-                        title(res = R.string.userRemark)
-                        input(
-                                hintRes = R.string.userRemark,
-                                prefill = viewBinding.toolbarLayout.toolbar.subtitle
-                        ) { _, input ->
-                            try {
-                                AppManager.mRemarkSharedPreferences.edit {
-                                    putString("Remark$currentUser", input.toString())
-                                    viewBinding.toolbarLayout.toolbar.subtitle = input
+            val group = viewBinding.spaceTabs
+            group.removeAllViews()
+            fragmentList.forEachIndexed { index, _ ->
+                val userId = getPageUserId(index) ?: index
+                val isNew = isNewSpacePage(index)
+                val tab =
+                        TextView(this).apply {
+                            id = View.generateViewId()
+                            text = spaceName(userId, index, isNew)
+                            textSize = 13f
+                            gravity = Gravity.CENTER
+                            typeface =
+                                    Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(
+                                    ContextCompat.getColorStateList(
+                                            context,
+                                            R.color.space_tab_text
+                                    )
+                            )
+                            setBackgroundResource(R.drawable.bg_space_tab)
+                            isClickable = true
+                            isFocusable = true
+                            isSelected = index == selectedPage
+                            setPadding(dp(16f).toInt(), 0, dp(16f).toInt(), 0)
+                            setOnClickListener { view ->
+                                val target = group.indexOfChild(view)
+                                if (target >= 0 &&
+                                                target != viewBinding.viewPager.currentItem
+                                ) {
+                                    viewBinding.viewPager.setCurrentItem(target, true)
                                 }
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error saving user remark: ${e.message}")
                             }
                         }
-                        positiveButton(res = R.string.done)
-                        negativeButton(res = R.string.cancel)
+                val lp =
+                        LinearLayout.LayoutParams(
+                                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                                        dp(36f).toInt()
+                                )
+                                .apply { marginEnd = dp(8f).toInt() }
+                if (!isNew) {
+                    tab.setOnLongClickListener {
+                        showRenameSpaceDialog(userId)
+                        true
                     }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error showing remark dialog: ${e.message}")
                 }
+                group.addView(tab, lp)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error in initToolbarSubTitle: ${e.message}")
+            Log.e(TAG, "Error building space tabs: ${e.message}")
+        }
+    }
+
+    private fun updateSpaceTabsSelection(position: Int) {
+        try {
+            val group = viewBinding.spaceTabs
+            for (i in 0 until group.childCount) {
+                val child = group.getChildAt(i)
+                child.isSelected = i == position
+            }
+            val selected = group.getChildAt(position) ?: return
+            viewBinding.spaceScroll.post {
+                val target = (selected.left - dp(24f)).toInt().coerceAtLeast(0)
+                viewBinding.spaceScroll.smoothScrollTo(target, 0)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error selecting space tab: ${e.message}")
+        }
+    }
+
+    private fun showRenameSpaceDialog(userId: Int = currentUser) {
+        val pageIndex = fragmentList.indexOfFirst { it.userID == userId }
+        if (pageIndex < 0 || isNewSpacePage(pageIndex)) return
+        val current =
+                AppManager.mRemarkSharedPreferences.getString("Remark$userId", null)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: getString(R.string.space_default_name, pageIndex + 1)
+        showTextInputDialog(
+                titleRes = R.string.rename_space,
+                hintRes = R.string.space_name_hint,
+                prefill = current
+        ) { value ->
+            AppManager.mRemarkSharedPreferences.edit { putString("Remark$userId", value) }
+            rebuildSpaceTabs(viewBinding.viewPager.currentItem)
         }
     }
 
@@ -393,18 +399,20 @@ class MainActivity : LoadingActivity() {
             val userList = BlackBoxCore.get().users
             userList.forEach { fragmentList.add(AppsFragment.newInstance(it.id)) }
 
+            // The trailing page is the "New space" page: adding the first app creates a user.
             fragmentList.add(AppsFragment.newInstance(userList.size))
-            val defaultUserId = userList.firstOrNull()?.id
-                    ?: getPageUserId(0)
-                    ?: 0
-            val selectedUserId = restoredUserId
-                    ?.takeIf { savedId -> fragmentList.indices.any { getPageUserId(it) == savedId } }
-                    ?: defaultUserId
-            val selectedPage = fragmentList.indices.indexOfFirst {
-                getPageUserId(it) == selectedUserId
-            }
-                    .takeIf { it >= 0 }
-                    ?: 0
+            val defaultUserId = userList.firstOrNull()?.id ?: getPageUserId(0) ?: 0
+            val selectedUserId =
+                    restoredUserId
+                            ?.takeIf { savedId ->
+                                fragmentList.indices.any { getPageUserId(it) == savedId }
+                            }
+                            ?: defaultUserId
+            val selectedPage =
+                    fragmentList.indices
+                            .indexOfFirst { getPageUserId(it) == selectedUserId }
+                            .takeIf { it >= 0 }
+                            ?: 0
             currentUser = getPageUserId(selectedPage) ?: defaultUserId
 
             mViewPagerAdapter = ViewPagerAdapter(this)
@@ -419,14 +427,13 @@ class MainActivity : LoadingActivity() {
                 page.alpha = 0.75f + ((1f - absPos.coerceAtMost(1f)) * 0.25f)
                 page.translationX = -position * 22f
             }
-            viewBinding.dotsIndicator.setViewPager2(viewBinding.viewPager)
             viewBinding.viewPager.registerOnPageChangeCallback(
                     object : ViewPager2.OnPageChangeCallback() {
                         override fun onPageSelected(position: Int) {
                             try {
                                 super.onPageSelected(position)
                                 currentUser = getPageUserId(position) ?: currentUser
-                                updateUserRemark(currentUser)
+                                updateSpaceTabsSelection(position)
                                 showFloatButton(true)
                             } catch (e: Exception) {
                                 Log.e(TAG, "Error in onPageSelected: ${e.message}")
@@ -435,18 +442,19 @@ class MainActivity : LoadingActivity() {
                     }
             )
             viewBinding.viewPager.setCurrentItem(selectedPage, false)
+            rebuildSpaceTabs(selectedPage)
         } catch (e: Exception) {
             Log.e(TAG, "Error in initViewPager: ${e.message}")
         }
     }
 
     fun showAddAppOptions(userId: Int) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.add_app)
                 .setItems(
                         arrayOf(
-                                getString(R.string.installed_apps),
-                                getString(R.string.app_packages),
+                                getString(R.string.from_installed_apps),
+                                getString(R.string.from_apk_file),
                                 getString(R.string.restore_from_package)
                         )
                 ) { _, choice ->
@@ -467,16 +475,21 @@ class MainActivity : LoadingActivity() {
                             // page after the options dialog has dismissed instead of retaining a
                             // potentially detached instance.
                             viewBinding.root.post {
-                                val targetFragment = supportFragmentManager.fragments
-                                        .filterIsInstance<AppsFragment>()
-                                        .firstOrNull { it.userID == userId && it.isAdded }
+                                val targetFragment =
+                                        supportFragmentManager.fragments
+                                                .filterIsInstance<AppsFragment>()
+                                                .firstOrNull { it.userID == userId && it.isAdded }
                                 if (!isFinishing && !isDestroyed && targetFragment != null) {
                                     targetFragment.showRestorePackagePicker()
                                 } else {
-                                    val attachedUserIds = supportFragmentManager.fragments
-                                            .filterIsInstance<AppsFragment>()
-                                            .map { it.userID }
-                                    Log.w(TAG, "Restore profile unavailable for userId=$userId; attachedUserIds=$attachedUserIds")
+                                    val attachedUserIds =
+                                            supportFragmentManager.fragments
+                                                    .filterIsInstance<AppsFragment>()
+                                                    .map { it.userID }
+                                    Log.w(
+                                            TAG,
+                                            "Restore profile unavailable for userId=$userId; attachedUserIds=$attachedUserIds"
+                                    )
                                     toast(R.string.restore_profile_unavailable)
                                 }
                             }
@@ -485,6 +498,10 @@ class MainActivity : LoadingActivity() {
                 }
                 .show()
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Freeze (auto-freeze + quick toggle) floating button
+    // ---------------------------------------------------------------------------------------------
 
     private fun initFreezeFab() {
         try {
@@ -497,7 +514,7 @@ class MainActivity : LoadingActivity() {
                         updateFreezeFabState()
                         toast(R.string.auto_freeze_master_disabled)
                     } else {
-                        AlertDialog.Builder(this)
+                        MaterialAlertDialogBuilder(this)
                                 .setTitle(R.string.auto_freeze_toggle_title)
                                 .setMessage(R.string.auto_freeze_toggle_message)
                                 .setPositiveButton(R.string.enable) { _, _ ->
@@ -520,7 +537,7 @@ class MainActivity : LoadingActivity() {
         }
     }
 
-    private fun handleFreezeFabTouch(fab: android.view.View, event: MotionEvent): Boolean {
+    private fun handleFreezeFabTouch(fab: View, event: MotionEvent): Boolean {
         val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -537,25 +554,34 @@ class MainActivity : LoadingActivity() {
                 freezeDownDragY = freezeFabDragY
                 fab.isPressed = true
                 showFreezeHoldRing()
-                freezeHoldAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-                    duration = FREEZE_DRAG_HOLD_MS
-                    interpolator = LinearInterpolator()
-                    addUpdateListener { animation ->
-                        freezeHoldRing?.progress = animation.animatedValue as Float
-                        updateFreezeHoldRingBounds()
-                    }
-                    addListener(object : android.animation.AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: android.animation.Animator) {
-                            if (animation === freezeHoldAnimator &&
-                                    freezeTouchDown && !freezeMovedBeforeUnlock) {
-                                freezeDragUnlocked = true
-                                removeFreezeHoldRing()
-                                fab.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                freezeHoldAnimator =
+                        ValueAnimator.ofFloat(0f, 1f).apply {
+                            duration = FREEZE_DRAG_HOLD_MS
+                            interpolator = LinearInterpolator()
+                            addUpdateListener { animation ->
+                                freezeHoldRing?.progress = animation.animatedValue as Float
+                                updateFreezeHoldRingBounds()
                             }
+                            addListener(
+                                    object : android.animation.AnimatorListenerAdapter() {
+                                        override fun onAnimationEnd(
+                                                animation: android.animation.Animator
+                                        ) {
+                                            if (animation === freezeHoldAnimator &&
+                                                    freezeTouchDown &&
+                                                    !freezeMovedBeforeUnlock
+                                            ) {
+                                                freezeDragUnlocked = true
+                                                removeFreezeHoldRing()
+                                                fab.performHapticFeedback(
+                                                        HapticFeedbackConstants.LONG_PRESS
+                                                )
+                                            }
+                                        }
+                                    }
+                            )
+                            start()
                         }
-                    })
-                    start()
-                }
                 return true
             }
 
@@ -564,17 +590,16 @@ class MainActivity : LoadingActivity() {
                 val deltaX = event.rawX - freezeDownRawX
                 val deltaY = event.rawY - freezeDownRawY
                 if (!freezeDragUnlocked) {
-                    if (kotlin.math.abs(deltaX) > touchSlop || kotlin.math.abs(deltaY) > touchSlop) {
+                    if (kotlin.math.abs(deltaX) > touchSlop ||
+                                    kotlin.math.abs(deltaY) > touchSlop
+                    ) {
                         freezeMovedBeforeUnlock = true
                         freezeHoldAnimator?.cancel()
                         removeFreezeHoldRing()
                         fab.isPressed = false
                     }
                 } else {
-                    setFreezeFabDragPosition(
-                            freezeDownDragX + deltaX,
-                            freezeDownDragY + deltaY
-                    )
+                    setFreezeFabDragPosition(freezeDownDragX + deltaX, freezeDownDragY + deltaY)
                 }
                 return true
             }
@@ -612,10 +637,11 @@ class MainActivity : LoadingActivity() {
     }
 
     private fun showFreezeHoldRing() {
-        val ring = FreezeHoldRingDrawable(
-                resources.displayMetrics.density,
-                ContextCompat.getColor(this, R.color.fab_tint)
-        )
+        val ring =
+                FreezeHoldRingDrawable(
+                        resources.displayMetrics.density,
+                        ContextCompat.getColor(this, R.color.fab_tint)
+                )
         freezeHoldRing = ring
         viewBinding.root.overlay.add(ring)
         updateFreezeHoldRingBounds()
@@ -648,7 +674,9 @@ class MainActivity : LoadingActivity() {
         viewBinding.root.post {
             val preferences = getPreferences(Context.MODE_PRIVATE)
             if (!preferences.contains(FREEZE_POSITION_X_RATIO) ||
-                    !preferences.contains(FREEZE_POSITION_Y_RATIO)) return@post
+                            !preferences.contains(FREEZE_POSITION_Y_RATIO)
+            )
+                    return@post
 
             val fab = viewBinding.freezeFab
             val margin = dp(FREEZE_POSITION_MARGIN_DP)
@@ -700,25 +728,24 @@ class MainActivity : LoadingActivity() {
         viewBinding.freezeFab.setImageResource(
                 if (enabled) R.drawable.ic_snowflake else R.drawable.ic_snowflake_off
         )
-        viewBinding.freezeFab.imageTintList = null
+        viewBinding.freezeFab.imageTintList =
+                ColorStateList.valueOf(
+                        ContextCompat.getColor(
+                                this,
+                                if (enabled) R.color.white else R.color.secondary_text
+                        )
+                )
         viewBinding.freezeFab.backgroundTintList =
                 ColorStateList.valueOf(
                         ContextCompat.getColor(
                                 this,
-                                if (enabled) {
-                                    R.color.fab_tint
-                                } else {
-                                    R.color.surface_variant
-                                }
+                                if (enabled) R.color.fab_tint else R.color.surface_variant
                         )
                 )
         viewBinding.freezeFab.contentDescription =
                 getString(
-                        if (enabled) {
-                            R.string.auto_freeze_toggle_on
-                        } else {
-                            R.string.auto_freeze_toggle_off
-                        }
+                        if (enabled) R.string.auto_freeze_toggle_on
+                        else R.string.auto_freeze_toggle_off
                 )
     }
 
@@ -727,15 +754,17 @@ class MainActivity : LoadingActivity() {
             freezeFabHideAnimator?.cancel()
             val start = freezeFabHideY
             val target = if (show) 0f else dp(120f)
-            freezeFabHideAnimator = ValueAnimator.ofFloat(start, target).apply {
-                duration = FLOAT_BUTTON_ANIMATION_MS
-                addUpdateListener { animation ->
-                    freezeFabHideY = animation.animatedValue as Float
-                    applyFreezeFabTranslation()
-                }
-                start()
-            }
-            viewBinding.freezeFab.animate()
+            freezeFabHideAnimator =
+                    ValueAnimator.ofFloat(start, target).apply {
+                        duration = FLOAT_BUTTON_ANIMATION_MS
+                        addUpdateListener { animation ->
+                            freezeFabHideY = animation.animatedValue as Float
+                            applyFreezeFabTranslation()
+                        }
+                        start()
+                    }
+            viewBinding.freezeFab
+                    .animate()
                     .alpha(if (show) 1f else 0f)
                     .setDuration(FLOAT_BUTTON_ANIMATION_MS)
                     .start()
@@ -765,23 +794,9 @@ class MainActivity : LoadingActivity() {
             }
 
             mViewPagerAdapter.notifyDataSetChanged()
+            rebuildSpaceTabs()
         } catch (e: Exception) {
             Log.e(TAG, "Error in scanUser: ${e.message}")
-        }
-    }
-
-    private fun updateUserRemark(userId: Int) {
-        try {
-            var remark =
-                    AppManager.mRemarkSharedPreferences.getString("Remark$userId", "User $userId")
-            if (remark.isNullOrEmpty()) {
-                remark = "User $userId"
-            }
-
-            viewBinding.toolbarLayout.toolbar.subtitle = remark
-        } catch (e: Exception) {
-            Log.e(TAG, "Error updating user remark: ${e.message}")
-            viewBinding.toolbarLayout.toolbar.subtitle = "User $userId"
         }
     }
 
@@ -800,7 +815,10 @@ class MainActivity : LoadingActivity() {
                         if (source != null && targetUserId != null) {
                             installIntoUser(targetUserId, source)
                         } else if (source != null) {
-                            Log.w(TAG, "Installed-app picker returned a source without a saved target user")
+                            Log.w(
+                                    TAG,
+                                    "Installed-app picker returned a source without a saved target user"
+                            )
                             toast(R.string.install_profile_unavailable)
                         }
                     }
@@ -823,15 +841,20 @@ class MainActivity : LoadingActivity() {
             }
 
     private fun installIntoUser(userId: Int, source: String) {
-        val targetFragment = supportFragmentManager.fragments
-                .filterIsInstance<AppsFragment>()
-                .firstOrNull { it.userID == userId && it.isAdded && !it.isRemoving }
+        val targetFragment =
+                supportFragmentManager.fragments
+                        .filterIsInstance<AppsFragment>()
+                        .firstOrNull { it.userID == userId && it.isAdded && !it.isRemoving }
         if (targetFragment == null) {
-            val attachedUserIds = supportFragmentManager.fragments
-                    .filterIsInstance<AppsFragment>()
-                    .filter { it.isAdded && !it.isRemoving }
-                    .map { it.userID }
-            Log.w(TAG, "No attached app page for userId=$userId; attachedUserIds=$attachedUserIds")
+            val attachedUserIds =
+                    supportFragmentManager.fragments
+                            .filterIsInstance<AppsFragment>()
+                            .filter { it.isAdded && !it.isRemoving }
+                            .map { it.userID }
+            Log.w(
+                    TAG,
+                    "No attached app page for userId=$userId; attachedUserIds=$attachedUserIds"
+            )
             toast(R.string.install_profile_unavailable)
             return
         }
@@ -854,11 +877,8 @@ class MainActivity : LoadingActivity() {
                 R.id.main_setting -> {
                     SettingActivity.start(this)
                 }
-                R.id.fake_location -> {
-                    
-                    val intent = Intent(this, FakeManagerActivity::class.java)
-                    intent.putExtra("userID", currentUser)
-                    startActivity(intent)
+                R.id.rename_space -> {
+                    showRenameSpaceDialog(currentUser)
                 }
                 R.id.device_spoofing -> {
                     DeviceSpoofingActivity.start(this, currentUser)
@@ -867,7 +887,6 @@ class MainActivity : LoadingActivity() {
                     BlackBoxGalleryActivity.start(this, currentUser)
                 }
             }
-
             return true
         } catch (e: Exception) {
             Log.e(TAG, "Error handling menu item selection: ${e.message}")

@@ -2,9 +2,7 @@ package com.onebitmonochrome.blacksbbox.view.base
 
 import android.util.Log
 import android.view.KeyEvent
-import com.roger.catloadinglibrary.CatLoadingView
-import com.onebitmonochrome.blacksbbox.R
-
+import androidx.fragment.app.DialogFragment
 
 abstract class LoadingActivity : BaseActivity() {
 
@@ -15,7 +13,7 @@ abstract class LoadingActivity : BaseActivity() {
 
     companion object {
         private const val TAG = "LoadingActivity"
-        private const val LOADING_DIALOG_TAG = "blackbox_loading"
+        private const val LOADING_DIALOG_TAG = "insideout_loading"
     }
 
     override fun onPostResume() {
@@ -42,7 +40,8 @@ abstract class LoadingActivity : BaseActivity() {
             if (isFinishing || isDestroyed) return@post
 
             val fragmentManager = supportFragmentManager
-            val currentDialog = fragmentManager.findFragmentByTag(LOADING_DIALOG_TAG) as? CatLoadingView
+            val currentDialog =
+                    fragmentManager.findFragmentByTag(LOADING_DIALOG_TAG) as? DialogFragment
 
             if (!loadingRequested) {
                 if (currentDialog?.isAdded == true && !loadingDismissPending) {
@@ -64,10 +63,7 @@ abstract class LoadingActivity : BaseActivity() {
             }
             if (loadingShowPending) return@post
 
-            val dialog = CatLoadingView().apply {
-                setBackgroundColor(R.color.primary)
-                setClickCancelAble(false)
-            }
+            val dialog = LoadingDialog()
             loadingShowPending = true
             try {
                 dialog.show(fragmentManager, LOADING_DIALOG_TAG)
@@ -82,14 +78,14 @@ abstract class LoadingActivity : BaseActivity() {
             window.decorView.post {
                 loadingShowPending = false
                 val addedDialog =
-                    fragmentManager.findFragmentByTag(LOADING_DIALOG_TAG) as? CatLoadingView
+                        fragmentManager.findFragmentByTag(LOADING_DIALOG_TAG) as? DialogFragment
                 if (addedDialog?.isAdded == true) preventBackDismiss(addedDialog)
                 updateLoadingDialog()
             }
         }
     }
 
-    private fun preventBackDismiss(dialog: CatLoadingView) {
+    private fun preventBackDismiss(dialog: DialogFragment) {
         dialog.dialog?.setOnKeyListener { _, keyCode, _ ->
             keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE
         }

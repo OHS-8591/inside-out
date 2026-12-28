@@ -3,6 +3,7 @@ package com.onebitmonochrome.blacksbbox.data
 import androidx.lifecycle.MutableLiveData
 import top.niunaijun.blackbox.BlackBoxCore
 import com.onebitmonochrome.blacksbbox.R
+import com.onebitmonochrome.blacksbbox.app.App
 import com.onebitmonochrome.blacksbbox.app.AppManager
 import com.onebitmonochrome.blacksbbox.bean.GmsBean
 import com.onebitmonochrome.blacksbbox.bean.GmsInstallBean
@@ -15,10 +16,12 @@ class GmsRepository {
     fun getGmsInstalledList(mInstalledLiveData: MutableLiveData<List<GmsBean>>) {
         val userList = arrayListOf<GmsBean>()
 
-        BlackBoxCore.get().users.forEach {
-            val userId = it.id
+        BlackBoxCore.get().users.forEachIndexed { index, user ->
+            val userId = user.id
+            val remark = AppManager.mRemarkSharedPreferences.getString("Remark$userId", null)
             val userName =
-                AppManager.mRemarkSharedPreferences.getString("Remark$userId", "User $userId") ?: ""
+                if (!remark.isNullOrBlank()) remark
+                else App.getContext().getString(R.string.space_default_name, index + 1)
             val isInstalled = BlackBoxCore.get().isInstallGms(userId)
             val hasTraces = BlackBoxCore.get().hasGmsTraces(userId)
             val bean = GmsBean(userId, userName, isInstalled, hasTraces)

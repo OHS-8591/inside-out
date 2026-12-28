@@ -70,6 +70,12 @@ android {
     buildFeatures {
         viewBinding true
     }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            returnDefaultValues = true
+        }
+    }
     sourceSets {
         main {
             assets.srcDir(layout.buildDirectory.dir("generated/blackboxGalleryAssets"))
@@ -120,6 +126,7 @@ dependencies {
     implementation libs.constraintlayout
     implementation libs.core.ktx
     testImplementation libs.junit
+    testImplementation 'org.robolectric:robolectric:4.14.1'
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core
     androidTestImplementation "androidx.test:core:1.6.1"
@@ -140,18 +147,13 @@ dependencies {
     implementation 'com.github.nukc.stateview:kotlin:2.2.0'
     
     implementation 'com.github.Ferfalk:SimpleSearchView:0.2.0'
-    implementation 'com.tbuonomo:dotsindicator:4.2'
     
-    implementation 'org.osmdroid:osmdroid-android:6.1.11'
     
-    implementation 'com.afollestad.material-dialogs:core:3.3.0'
-    implementation 'com.afollestad.material-dialogs:input:3.3.0'
 
 
 
 
 
     
-    implementation 'androidx.work:work-runtime:2.7.1'
 
 }
