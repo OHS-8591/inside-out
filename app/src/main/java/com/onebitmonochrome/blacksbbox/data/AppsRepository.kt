@@ -326,6 +326,12 @@ class AppsRepository {
                         )
                         return@forEachIndexed
                     }
+                    // Google Play services helpers installed by the GMS Manager live in this space
+                    // for push/login support; they are plumbing, not user-facing apps, so keep
+                    // them out of the space app grid.
+                    if (top.niunaijun.blackbox.core.GmsCore.isGoogleAppOrService(applicationInfo.packageName)) {
+                        return@forEachIndexed
+                    }
 
                     val info =
                             AppInfo(

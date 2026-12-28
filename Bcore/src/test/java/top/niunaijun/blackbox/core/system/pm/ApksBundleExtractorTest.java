@@ -21,6 +21,39 @@ public class ApksBundleExtractorTest {
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     @Test
+    public void apkWithEmbeddedDynamicModuleApksIsNotABundle() throws Exception {
+        File apk = createArchive("base.apk",
+                new ArchiveEntry("AndroidManifest.xml", new byte[]{1}),
+                new ArchiveEntry("assets/dynamite/module_a.apk", new byte[]{2}),
+                new ArchiveEntry("assets/dynamite/module_b.apk", new byte[]{3}));
+        assertFalse(ApksBundleExtractor.isBundle(apk));
+    }
+
+    @Test
+    public void splitDirectoriesAndRootSplitApksAreBundles() throws Exception {
+        File splitDirs = createArchive("bundle.zip",
+                new ArchiveEntry("toc.pb", new byte[]{1}),
+                new ArchiveEntry("splits/base-master.apk", new byte[]{2}),
+                new ArchiveEntry("splits/base-arm64_v8a.apk", new byte[]{3}));
+        assertTrue(ApksBundleExtractor.isBundle(splitDirs));
+
+        File rootSplits = createArchive("root-splits.zip",
+                new ArchiveEntry("base.apk", new byte[]{1}),
+                new ArchiveEntry("split_config.arm64_v8a.apk", new byte[]{2}));
+        assertTrue(ApksBundleExtractor.isBundle(rootSplits));
+
+        File withToc = createArchive("toc-only.zip",
+                new ArchiveEntry("toc.pb", new byte[]{1}),
+                new ArchiveEntry("universal.apk", new byte[]{2}));
+        assertTrue(ApksBundleExtractor.isBundle(withToc));
+
+        File plainApk = createArchive("plain.apk",
+                new ArchiveEntry("AndroidManifest.xml", new byte[]{1}),
+                new ArchiveEntry("classes.dex", new byte[]{2}));
+        assertFalse(ApksBundleExtractor.isBundle(plainApk));
+    }
+
+    @Test
     public void extractsTheSplitSetInsteadOfMixingInUniversalApk() throws Exception {
         File archive = createArchive("bundle.apks",
                 new ArchiveEntry("universal.apk", new byte[]{1}),

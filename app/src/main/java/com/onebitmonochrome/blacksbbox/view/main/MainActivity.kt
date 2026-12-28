@@ -785,6 +785,8 @@ class MainActivity : LoadingActivity() {
 
     fun scanUser() {
         try {
+            val previousPage = viewBinding.viewPager.currentItem
+            val previousUserId = getPageUserId(previousPage) ?: currentUser
             val userList = BlackBoxCore.get().users
 
             if (fragmentList.size == userList.size) {
@@ -794,7 +796,19 @@ class MainActivity : LoadingActivity() {
             }
 
             mViewPagerAdapter.notifyDataSetChanged()
-            rebuildSpaceTabs()
+            // notifyDataSetChanged() can bounce ViewPager2 back to page 0. Keep the user on the
+            // page they were looking at (e.g. the freshly created space after the first install).
+            val targetPage =
+                    fragmentList.indexOfFirst { it.userID == previousUserId }
+                            .takeIf { it >= 0 && it < fragmentList.size }
+                            ?: previousPage.coerceIn(0, (fragmentList.size - 1).coerceAtLeast(0))
+            viewBinding.viewPager.post {
+                if (isFinishing || isDestroyed) return@post
+                viewBinding.viewPager.setCurrentItem(targetPage, false)
+                currentUser = getPageUserId(targetPage) ?: currentUser
+                rebuildSpaceTabs(targetPage)
+                updateSpaceTabsSelection(targetPage)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error in scanUser: ${e.message}")
         }

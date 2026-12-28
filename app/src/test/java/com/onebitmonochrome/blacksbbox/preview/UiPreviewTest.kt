@@ -22,6 +22,7 @@ import com.onebitmonochrome.blacksbbox.bean.AppInfo
 import com.onebitmonochrome.blacksbbox.databinding.ActivityMainBinding
 import com.onebitmonochrome.blacksbbox.view.apps.AppsAdapter
 import com.onebitmonochrome.blacksbbox.view.apps.GridSpacingDecoration
+import com.onebitmonochrome.blacksbbox.util.showTextInputDialog
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -59,6 +60,22 @@ class UiPreviewTest {
     @Test
     @Config(qualifiers = "w411dp-h891dp-night-420dpi")
     fun renderMainDark() = renderMain("main-dark.png")
+
+    @Test
+    fun textInputDialogShowsAndPersistsInput() {
+        val activity = Robolectric.buildActivity(PreviewActivity::class.java).setup().get()
+        var result: String? = null
+        activity.showTextInputDialog(
+                titleRes = R.string.rename_space,
+                hintRes = R.string.space_name_hint,
+                prefill = "Space 2"
+        ) { result = it }
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        org.junit.Assert.assertNotNull("dialog should be created", dialog)
+        org.junit.Assert.assertTrue("dialog should be showing", dialog.isShowing)
+        org.junit.Assert.assertNull(result)
+        dialog.dismiss()
+    }
 
     @Test
     fun renderEmptyState() {

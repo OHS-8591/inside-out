@@ -19,9 +19,9 @@ import top.niunaijun.blackbox.utils.compat.BuildCompat;
 public class DaemonService extends Service {
     public static final String TAG = "DaemonService";
     private static final int NOTIFY_ID = BlackBoxCore.getHostPkg().hashCode();
-    private static final String CHANNEL_ID = "blackbox_daemon_channel";
-    private static final String CHANNEL_NAME = "BlackBox Daemon Service";
-    private static final String CHANNEL_DESCRIPTION = "Keeps BlackBox core services running";
+    private static final String CHANNEL_ID = "insideout_daemon_channel";
+    private static final String CHANNEL_NAME = "Inside Out background service";
+    private static final String CHANNEL_DESCRIPTION = "Keeps your app spaces ready";
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -79,7 +79,7 @@ public class DaemonService extends Service {
                 NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
                     CHANNEL_NAME,
-                    NotificationManager.IMPORTANCE_LOW
+                    NotificationManager.IMPORTANCE_MIN
                 );
                 channel.setDescription(CHANNEL_DESCRIPTION);
                 channel.setShowBadge(false);
@@ -119,9 +119,9 @@ public class DaemonService extends Service {
     private Notification createNotification() {
         try {
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("BlackBox Core")
-                .setContentText("Core services are running")
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Inside Out")
+                .setContentText("Keeping your spaces ready")
+                .setSmallIcon(top.niunaijun.blackbox.R.drawable.ic_stat_insideout)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setOngoing(true)
                 .setAutoCancel(false);

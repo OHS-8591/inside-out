@@ -99,8 +99,8 @@
     <string name="restart_module">Restart app to apply change</string>
     <string name="cannot_create_shortcut">This desktop does not support creating shortcuts</string>
     <string name="uninstall_module_toast">Please uninstall the xposed module in the Module Manager</string>
-    <string name="daemon_enable">Daemon</string>
-    <string name="daemon_enable_summary">Keep Inside Out core active in the background. Package backup and restore enable it temporarily when needed.</string>
+    <string name="daemon_enable">Background service</string>
+    <string name="daemon_enable_summary">Keeps your app spaces ready and clones working reliably. On Android 14+ this is strongly recommended; Android may otherwise freeze or stop the core while you use a space.</string>
     <string name="disable_flag_secure">Disable Flag Secure</string>
     <string name="disable_flag_secure_summary">Allow screenshots and screen recording in apps</string>
     <string name="freeze_app_instantly_title">Freeze App instantly</string>

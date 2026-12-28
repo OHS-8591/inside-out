@@ -4,6 +4,7 @@ import android.content.Context
 import android.text.InputType
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
@@ -40,9 +41,10 @@ fun Context.showTextInputDialog(
                 setSelection(text?.length ?: 0)
                 maxLines = 1
             }
+    // TextInputLayout extends LinearLayout and expects LinearLayout.LayoutParams here.
     inputLayout.addView(
             editText,
-            ViewGroup.LayoutParams(
+            LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             )

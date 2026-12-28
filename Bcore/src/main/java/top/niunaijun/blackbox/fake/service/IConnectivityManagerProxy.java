@@ -1521,4 +1521,37 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
             }
         }
     }
+
+    /**
+     * Cronet (used by Discord, Chrome and many other apps) resolves the network state through
+     * ConnectivityManager.getNetworkInfoForUid(uid). Sandboxed apps report a guest uid there, which
+     * makes ConnectivityService reject the call with a SecurityException unless the host holds
+     * NETWORK_STACK. Normalize the uid to the host uid and fall back to a connected WIFI NetworkInfo.
+     */
+    @ProxyMethod("getNetworkInfoForUid")
+    public static class GetNetworkInfoForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                if (args != null && args.length > 0 && args[0] instanceof Integer) {
+                    Object[] normalized = args.clone();
+                    normalized[0] = android.os.Process.myUid();
+                    Object result = method.invoke(who, normalized);
+                    if (result != null) {
+                        try {
+                            Method setDetailedState = result.getClass().getMethod("setDetailedState",
+                                    android.net.NetworkInfo.DetailedState.class, String.class, String.class);
+                            setDetailedState.setAccessible(true);
+                            setDetailedState.invoke(result, android.net.NetworkInfo.DetailedState.CONNECTED, null, null);
+                        } catch (Exception ignored) {
+                        }
+                        return result;
+                    }
+                }
+            } catch (Throwable e) {
+                Slog.w(TAG, "getNetworkInfoForUid falling back to synthetic info: " + e.getMessage());
+            }
+            return createNetworkInfo(ConnectivityManager.TYPE_WIFI, 0, "WIFI", "");
+        }
+    }
 }

@@ -12,7 +12,12 @@ No ads, no telemetry, no account with us.
 | ![Light](docs/screenshots/main-light.png) | ![Dark](docs/screenshots/main-dark.png) | ![Empty](docs/screenshots/empty-state.png) |
 
 > **Status: v0.1.0 (early).** Built on Blacks-BlackBox 4.9 with a new identity and UI, plus a lean/privacy pass.
-> On-device validation on a real ARM phone is still pending.
+> Validated on a Samsung Galaxy S26 FE (Android 17, arm64): cloning and launching Discord and Faden inside a
+> space works, including with Play services enabled in the space. See [On-device notes](#on-device-notes).
+
+| Discord running inside a space | Faden running inside a space |
+| --- | --- |
+| ![Discord](docs/screenshots/inside-discord.png) | ![Faden](docs/screenshots/inside-faden.png) |
 
 ## What it does
 
@@ -21,9 +26,14 @@ No ads, no telemetry, no account with us.
   menu) to rename it.
 - **Add apps** — pick an app already on the phone, choose an APK / `.apks` bundle, or restore an Inside Out backup
   (`.00z`). The share sheet also imports APKs and media directly.
-- **Per-space privacy controls** — device identity spoofing (manufacturer, model, Android ID) and a GMS helper.
+- **Per-space privacy controls** — device identity spoofing (manufacturer, model, Android ID) and a GMS helper
+  (Settings → GMS Manager) that installs Google Play services into a space for sign-in and push support. GMS helper
+  packages are hidden from the space's app grid.
 - **Guest app tools** — freeze / auto-freeze (with an optional instant freeze button), backup & restore app + data,
   launcher shortcuts, app gallery sharing, split-APK support, work-profile / multi-user support.
+- **Background service** — on by default. On Android 14+ the system freezes cached processes, which kills the
+  sandbox daemon on the next binder call, so Inside Out keeps a quiet foreground service ("Keeping your spaces
+  ready") alive. Turn it off in Settings if you do not mind the risk.
 - **Themes** — follow the system, light, or dark.
 
 ## What changed from upstream 4.9
@@ -48,6 +58,23 @@ No ads, no telemetry, no account with us.
 - Main screen redesigned: gradient header, space tabs, rounded app grid with tile icons and a friendly empty state.
 - Settings reorganized into Appearance / Virtualization / Diagnostics / About with a Material 3 theme.
 - All dialogs now use Material 3 components with a small loading card instead of the legacy loader.
+
+## On-device notes
+
+Tested on a non-rooted Samsung Galaxy S26 FE (`SM-S741U`, Android 17 / SDK 37, arm64-v8a):
+
+- **Cloning** — installing apps already on the phone (Discord, Faden) into a space works; multiple spaces and a second
+  Discord clone work. A new space keeps focus after its first install.
+- **Launching guests** — both Discord (Welcome / Log In) and Faden run inside their spaces. Discord needs the
+  `getNetworkInfoForUid` hook fix in `IConnectivityManagerProxy` (Cronet calls it with the guest uid and would
+  otherwise crash with `SecurityException`).
+- **Background service** — must stay enabled on Android 14+; without it the daemon process is frozen by the system
+  and the next install fails. It is on by default and uses a minimized notification channel.
+- **GMS Manager** — host Play services is a split bundle whose base APK embeds `*.apk` Dynamite modules. The bundle
+  detector in `ApksBundleExtractor` no longer mistakes that for an `.apks` archive, so enabling GMS for a space now
+  succeeds; the helper packages are filtered out of the space grid.
+- **Not yet validated**: Discord login, FCM push delivery, Play Integrity/attestation behavior, backup & restore on
+  device.
 
 ## Build
 
@@ -76,8 +103,9 @@ Host UI screens can be rendered on the JVM with Robolectric:
 ./gradlew :app:testDebugUnitTest --tests "com.onebitmonochrome.blacksbbox.preview.UiPreviewTest"
 ```
 
-PNGs land in `app/build/previews/` (the README screenshots are generated this way). The previews never touch the
-native virtualization engine, so they also work on x86 machines.
+PNGs land in `app/build/previews/` (the empty-state screenshot is generated this way; the main-screen screenshots
+are from the real device). The previews never touch the native virtualization engine, so they also work on x86
+machines. The same test also checks that the text-input dialog in `Dialogs.kt` inflates and shows.
 
 ## Credits & license
 

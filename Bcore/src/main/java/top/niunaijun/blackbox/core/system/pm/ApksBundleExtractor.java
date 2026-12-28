@@ -60,18 +60,35 @@ final class ApksBundleExtractor {
             }
             Enumeration<? extends ZipEntry> entries = zipFile.entries();
             int apkCount = 0;
+            boolean hasToc = false;
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
-                if (entry != null && !entry.isDirectory()
-                        && hasApkExtension(entry.getName())
-                        && ++apkCount >= 2) {
+                if (entry == null || entry.isDirectory() || entry.getName() == null) {
+                    continue;
+                }
+                String normalized = entry.getName().replace('\\', '/').toLowerCase(Locale.ROOT);
+                if (normalized.equals("toc.pb") || normalized.endsWith("/toc.pb")) {
+                    hasToc = true;
+                    continue;
+                }
+                // Only count APKs at the archive root or inside bundletool's split directories.
+                // Regular APKs (notably Google Play services) embed their own *.apk dynamic
+                // modules under assets/ and must not be mistaken for an APKS bundle.
+                if (hasApkExtension(normalized) && isBundleApkEntry(normalized) && ++apkCount >= 2) {
                     return true;
                 }
             }
+            return hasToc && apkCount > 0;
         } catch (IOException ignored) {
             // Not a readable ZIP archive.
         }
         return false;
+    }
+
+    private static boolean isBundleApkEntry(String normalizedEntryName) {
+        return !normalizedEntryName.contains("/")
+                || normalizedEntryName.startsWith("splits/")
+                || normalizedEntryName.startsWith("standalones/");
     }
 
     static List<File> extract(File apksFile, File outDir) throws IOException {
