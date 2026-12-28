@@ -74,6 +74,16 @@ android {
         unitTests {
             includeAndroidResources = true
             returnDefaultValues = true
+            all {
+                // Robolectric downloads android-all-instrumented at test time. Pin it to the
+                // canonical Maven Central host (repo1.maven.org intermittently fails on CI).
+                systemProperty 'robolectric.dependency.repo.id', 'central'
+                systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+                testLogging {
+                    events 'failed'
+                    exceptionFormat 'full'
+                }
+            }
         }
     }
     sourceSets {
