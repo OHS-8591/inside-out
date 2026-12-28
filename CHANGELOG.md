@@ -3,7 +3,7 @@
 All notable changes to Inside Out are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions use [Semantic Versioning](https://semver.org/).
 
-## 0.1.0 - Unreleased
+## 0.1.0 - 2026-12-28
 
 First public cut of Inside Out: a lean, private, ad-free fork of Blacks-BlackBox 4.9 (Apache-2.0) for non-rooted
 Android phones.
