@@ -255,7 +255,7 @@ public class BNotificationManagerService extends IBNotificationManagerService.St
         }
         try {
             String guestName = "";
-            int importance = NotificationManager.IMPORTANCE_HIGH;
+            int importance = NotificationManager.IMPORTANCE_DEFAULT;
             synchronized (record.mNotificationChannels) {
                 NotificationChannel guest = guestChannelId != null
                         ? record.mNotificationChannels.get(guestChannelId)

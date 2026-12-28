@@ -115,6 +115,20 @@ public final class CloneNotificationBuilder {
             if (guest.number > 0) {
                 builder.setNumber(guest.number);
             }
+            if (extras != null) {
+                try {
+                    int progressMax = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
+                    int progress = extras.getInt(Notification.EXTRA_PROGRESS, 0);
+                    boolean indeterminate =
+                            extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false);
+                    if (progressMax > 0) {
+                        builder.setProgress(progressMax, progress, indeterminate);
+                    } else if (indeterminate) {
+                        builder.setProgress(0, 0, true);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
             try {
                 Bitmap icon = loadAppIcon(context, packageName, userId);
                 if (icon != null) {
@@ -160,7 +174,17 @@ public final class CloneNotificationBuilder {
             } catch (Throwable t) {
                 Slog.w(TAG, "Could not build content intent: " + t.getMessage());
             }
-            return builder.build();
+            Notification host = builder.build();
+            // Carry over action buttons (reply, mark read, ...) with their original PendingIntents
+            // and RemoteInputs so they keep working from the host notification.
+            try {
+                if (guest.actions != null && guest.actions.length > 0) {
+                    host.actions = guest.actions;
+                }
+            } catch (Throwable t) {
+                Slog.w(TAG, "Could not copy actions: " + t.getMessage());
+            }
+            return host;
         } catch (Throwable t) {
             Slog.w(TAG, "Failed to build clone notification for " + packageName + ": " + t.getMessage());
             return null;

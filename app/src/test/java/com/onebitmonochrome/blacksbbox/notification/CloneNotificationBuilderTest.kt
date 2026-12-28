@@ -4,7 +4,9 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import org.junit.Assert.assertEquals
@@ -86,6 +88,35 @@ class CloneNotificationBuilderTest {
                 .build()
         summary.flags = summary.flags or Notification.FLAG_GROUP_SUMMARY
         assertNull(CloneNotificationBuilder.build(context, context.packageName, 0, summary, "clone_abc"))
+    }
+
+    @Test
+    fun copiesActionButtonsAndProgress() {
+        val context = context()
+        val actionIntent = PendingIntent.getActivity(
+                context,
+                7,
+                Intent(context, CloneNotificationTestApp::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val guest = guestBuilder(context)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Download")
+                .setContentText("Working")
+                .setProgress(100, 40, false)
+                .addAction(android.R.drawable.ic_menu_send, "Open Probe", actionIntent)
+                .build()
+
+        val host = CloneNotificationBuilder.build(context, context.packageName, 0, guest, "clone_abc")
+
+        assertNotNull(host)
+        val actions = host!!.actions
+        assertNotNull(actions)
+        assertEquals(1, actions.size)
+        assertEquals("Open Probe", actions[0].title.toString())
+        val extras = host.extras
+        assertEquals(100, extras.getInt(Notification.EXTRA_PROGRESS_MAX))
+        assertEquals(40, extras.getInt(Notification.EXTRA_PROGRESS))
     }
 
     @Test

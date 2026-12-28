@@ -2012,6 +2012,12 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             Slog.w(TAG, "Could not clear notifications for " + packageName + " user " + userId,
                     error);
         }
+        try {
+            top.niunaijun.blackbox.entity.pm.AppPermissionPolicy.resetApp(userId, packageName);
+        } catch (Throwable error) {
+            Slog.w(TAG, "Could not clear permissions for " + packageName + " user " + userId,
+                    error);
+        }
     }
 
     void onPackageInstalled(String packageName, int userId) {

@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 
@@ -137,6 +138,37 @@ public final class AppPermissionPolicy {
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "resetApp: " + t.getMessage());
+            }
+        }
+    }
+
+    /** Drops every per-app policy entry belonging to a deleted space. */
+    public static void resetSpace(int userId) {
+        synchronized (LOCK) {
+            loadLocked();
+            try {
+                JSONObject apps = sRoot.optJSONObject(KEY_APPS);
+                if (apps == null) {
+                    return;
+                }
+                String prefix = userId + ":";
+                List<String> stale = new ArrayList<>();
+                Iterator<String> it = apps.keys();
+                while (it.hasNext()) {
+                    String key = it.next();
+                    if (key.startsWith(prefix)) {
+                        stale.add(key);
+                    }
+                }
+                if (stale.isEmpty()) {
+                    return;
+                }
+                for (String key : stale) {
+                    apps.remove(key);
+                }
+                saveLocked();
+            } catch (Throwable t) {
+                Log.w(TAG, "resetSpace: " + t.getMessage());
             }
         }
     }

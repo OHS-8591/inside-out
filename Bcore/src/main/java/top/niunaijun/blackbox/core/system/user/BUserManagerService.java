@@ -148,6 +148,11 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
             BJobManagerService.get().cancelUserJobs(userId);
             BProcessManagerService.get().killAllByUserId(userId);
             BPackageManagerService.get().deleteUser(userId);
+            try {
+                top.niunaijun.blackbox.entity.pm.AppPermissionPolicy.resetSpace(userId);
+            } catch (Throwable error) {
+                Log.w(TAG, "Could not clear permission policy for deleted user " + userId, error);
+            }
             BAccountManagerService.get().removeUser(userId);
             deleteUserRootOrThrow(BEnvironment.getVirtualRoot(), BEnvironment.getUserDir(userId));
             deleteUserRootOrThrow(BEnvironment.getVirtualRoot(), BEnvironment.getDeUserDir(userId));

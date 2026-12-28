@@ -3,6 +3,23 @@
 All notable changes to Inside Out are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions use [Semantic Versioning](https://semver.org/).
 
+## Unreleased (0.1.2)
+
+Device validation and release tagging pending; code, unit tests and CI are in place.
+
+### Changed
+
+- Uninstalling an app from a space or deleting a space now clears its permission policy entries, so a reinstall starts
+  from safe defaults instead of inheriting old switches.
+- The notification relay carries over guest notification actions (reply / mark read / buttons, including their
+  PendingIntents and RemoteInputs) and progress bars (determinate and indeterminate).
+- Relayed notifications for clones that never defined a guest channel now default to `IMPORTANCE_DEFAULT` instead of
+  `IMPORTANCE_HIGH`.
+
+### Tests
+
+- Robolectric coverage for action-button and progress preservation in the relay builder.
+
 ## 0.1.1 - 2026-12-28
 
 Per-clone permissions and a tagged notification relay, validated on a Samsung Galaxy S26 FE (Android 17 / SDK 37).
